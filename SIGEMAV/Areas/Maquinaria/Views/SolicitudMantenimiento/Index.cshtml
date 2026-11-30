@@ -15,6 +15,7 @@
 	var filtroActivoRegistros = Model.RegistrosPorPagina != 10;
 
 	var usuarioAreaOperativa = Model.Filtro?.EsUsuarioDeAreaOperativa == true;
+	var usuarioMaquinaria = Model.Filtro?.EsUsuarioDeMaquinaria == true;
 }
 
 
@@ -1051,7 +1052,7 @@
 
 
 
-											@if(usuarioAreaOperativa == true)
+											@if (usuarioAreaOperativa == true || usuarioMaquinaria == true)
 											{
 											<!-- DSP -->
 											<a asp-action="DSP"

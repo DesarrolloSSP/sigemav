@@ -34,5 +34,7 @@ namespace SIGEMAV.Models.ViewModels.Maquinaria
         public string? UnidadSeleccionada { get; set; }
 
         public bool? EsUsuarioDeAreaOperativa { get; set; }
+
+        public bool? EsUsuarioDeMaquinaria { get; set; }
     }
 }

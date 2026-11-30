@@ -54,13 +54,13 @@
                                             onclick="abrirModalEditarMunicipio(@item.MunicipioId, '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(item.Nombre ?? ""))', '@item.CveMun', '@item.CveZona', '@item.Zona', '@item.CveDeleg', '@item.Delegacion', @((item.TcmunicipioAlerta ?? false).ToString().ToLower()), @((item.TcmunicipioIndigena ?? false).ToString().ToLower()), '@item.TcmunicipioRegion', @((item.TcmunicipioCpdh ?? false).ToString().ToLower()))">
                                         <i class="bi bi-pencil"></i>
                                     </button>
-                                    <form asp-action="EliminarMunicipio" asp-route-id="@item.MunicipioId" method="post" class="d-inline"
+                                   @*  <form asp-action="EliminarMunicipio" asp-route-id="@item.MunicipioId" method="post" class="d-inline"
                                           onsubmit="return confirm('¿Seguro que deseas eliminar este municipio?');">
                                         @Html.AntiForgeryToken()
                                         <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">
                                             <i class="bi bi-trash"></i>
                                         </button>
-                                    </form>
+                                    </form> *@
                                 </td>
                             </tr>
                         }

@@ -6,7 +6,7 @@ using SIGEMAV.Services.Interfaces.Financieros;
 namespace SIGEMAV.Areas.AdminFinancieros.Controllers
 {
     [Area("AdminFinancieros")]
-    [Authorize(Roles = "AdminFinancieros,Sysadmin")]
+    [Authorize(Roles = "AdminFinancieros,Sysadmin,AdminMaquinaria")]
     public class OrdenDePagoController : Controller
     {
 
