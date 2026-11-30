@@ -48,6 +48,8 @@
         public decimal CostoManoObra {  get; set; }
         public decimal CostoRefacciones { get; set; }
 
+        public string? NumeroOficio { get; set; }
+
 
         public List<FacturaDetalleConceptoVm> Conceptos { get; set; }
             = new();

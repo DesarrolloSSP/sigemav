@@ -63,9 +63,19 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
                 filtro.EsUsuarioDeAreaOperativa = true;
             }
 
+
+
+
+
             //////////////////////////////////////////////// ESTO ES PARA EL CHIPOTE
-            ///
-            var resultado = await _maquinariaService.ObtenerSolicitudesMantenimiento(filtro, pagina, registrosPorPagina);
+            if (usuarioGuid.ToString() == "c78a7f88-b466-4ddb-a410-dc88f796e413")
+            {
+                filtro.EsUsuarioDeMaquinaria = true;
+            }
+
+
+
+                var resultado = await _maquinariaService.ObtenerSolicitudesMantenimiento(filtro, pagina, registrosPorPagina);
 
 
 
