@@ -16,6 +16,15 @@ namespace SIGEMAV.Models.ViewModels.Financieros.Dsp
         [Required(ErrorMessage = "Capture el importe")]
         [Display(Name = "Importe")]
         public decimal? Importe { get; set; }
+
+
+
+        [Required(ErrorMessage = "Capture RPA")]
+        [StringLength(50, ErrorMessage = "Máximo 50 caracteres")]
+        [Display(Name = "RPA")]
+        public string? Rpa { get; set; }
+
+
         public string? RutaArchivo { get; set; }
 
         [Required(ErrorMessage = "Seleccione un archivo PDF")]

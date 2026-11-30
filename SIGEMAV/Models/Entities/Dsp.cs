@@ -11,6 +11,8 @@ public partial class Dsp
 
     public string NoDsp { get; set; } = null!;
 
+    public string Rpa { get; set; } = null!;
+
     public string Descripcion { get; set; } = null!;
 
     public decimal Importe { get; set; }

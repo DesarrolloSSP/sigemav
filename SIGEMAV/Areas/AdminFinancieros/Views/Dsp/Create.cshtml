@@ -1,7 +1,7 @@
 ﻿@model SIGEMAV.Models.ViewModels.Financieros.Dsp.DspVM
 
 @{
-	ViewData["Title"] = "Nuevo DSP";
+    ViewData["Title"] = "Nuevo DSP";
 }
 
 
@@ -9,227 +9,254 @@
 
 @if (TempData["Error"] != null)
 {
-	<div class="alert alert-danger alert-dismissible fade show auto-hide-alert"
-		 role="alert">
+    <div class="alert alert-danger alert-dismissible fade show auto-hide-alert"
+         role="alert">
 
-		<i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
 
-		@TempData["Error"]
+        @TempData["Error"]
 
-		<button type="button"
-				class="btn-close"
-				data-bs-dismiss="alert">
-		</button>
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="alert">
+        </button>
 
-	</div>
+    </div>
 }
 
 
 <div class="container-fluid">
 
-	<form asp-area="AdminFinancieros"
-		  asp-controller="Dsp"
-		  asp-action="Create"
-		  method="post"
-		  enctype="multipart/form-data">
+    <form asp-area="AdminFinancieros"
+          asp-controller="Dsp"
+          asp-action="Create"
+          method="post"
+          enctype="multipart/form-data">
 
-		<div class="card shadow-sm border-0">
+        <div class="card shadow-sm border-0">
 
-			<div class="card-header bg-white">
+            <div class="card-header bg-white">
 
-				<div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex justify-content-between align-items-center">
 
-					<div>
+                    <div>
 
-						<h3 class="fw-bold mb-0">
-							<i class="bi bi-file-earmark-plus"></i>
-							Nuevo DSP
-						</h3>
+                        <h3 class="fw-bold mb-0">
+                            <i class="bi bi-file-earmark-plus"></i>
+                            Nuevo DSP
+                        </h3>
 
-						<small class="text-muted">
-							Captura de DSP
-						</small>
+                        <small class="text-muted">
+                            Captura de DSP
+                        </small>
 
-					</div>
-
-					
-
-					<a asp-area="AdminFinancieros"
-					   asp-controller="Dsp"
-					   asp-action="Index"
-					   class="btn btn-outline-secondary">
-						<i class="bi bi-arrow-left"></i>
-						Regresar
-					</a>
+                    </div>
 
 					
 
-				</div>
-
-			</div>
-
-			<div class="card-body">
-
-				<div asp-validation-summary="ModelOnly"
-					 class="alert alert-danger">
-				</div>
-
-				<div class="row">
-
-					<div class="col-md-3 mb-3">
-
-						<label asp-for="Fecha"
-							   class="form-label fw-semibold">
-							Fecha
-						</label>
-
-						<input asp-for="Fecha"
-							   type="date"
-							   class="form-control" />
-
-						<span asp-validation-for="Fecha"
-							  class="text-danger">
-						</span>
-
-					</div>
+                    <a asp-area="AdminFinancieros"
+                       asp-controller="Dsp"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i>
+                        Regresar
+                    </a>
 
 					
-					<div class="col-md-3 mb-3">
 
-						<label asp-for="NoDsp"
-							   class="form-label fw-semibold">
-							No. Dsp
-						</label>
+                </div>
 
-						<div class="input-group">
+            </div>
 
-							<span class="input-group-text">
-								#
-							</span>
+            <div class="card-body">
 
-							<input asp-for="NoDsp"
-								   class="form-control text-end" />
+                <div asp-validation-summary="ModelOnly"
+                     class="alert alert-danger">
+                </div>
 
-						</div>
+                <div class="row">
 
-						<span asp-validation-for="NoDsp"
-							  class="text-danger">
-						</span>
-					</div>
+                    <div class="col-md-3 mb-3">
 
-					<div class="col-md-3 mb-3">
+                        <label asp-for="Fecha"
+                               class="form-label fw-semibold">
+                            Fecha
+                        </label>
 
-						<label asp-for="Importe"
-							   class="form-label fw-semibold">
-							Importe
-						</label>
+                        <input asp-for="Fecha"
+                               type="date"
+                               class="form-control" />
 
-						<div class="input-group">
+                        <span asp-validation-for="Fecha"
+                              class="text-danger">
+                        </span>
 
-							<span class="input-group-text">
-								$
-							</span>
+                    </div>
 
-							<input asp-for="Importe"
-								   class="form-control text-end" />
+					
+                    <div class="col-md-3 mb-3">
 
-						</div>
+                        <label asp-for="NoDsp"
+                               class="form-label fw-semibold">
+                            No. Dsp
+                        </label>
 
-						<span asp-validation-for="Importe"
-							  class="text-danger">
-						</span>
+                        <div class="input-group">
 
-					</div>
+                            <span class="input-group-text">
+                                #
+                            </span>
+
+                            <input asp-for="NoDsp"
+                                   class="form-control text-start" />
+
+                        </div>
+
+                        <span asp-validation-for="NoDsp"
+                              class="text-danger">
+                        </span>
+                    </div>
+
+                    <div class="col-md-3 mb-3">
+
+                        <label asp-for="Importe"
+                               class="form-label fw-semibold">
+                            Importe
+                        </label>
+
+                        <div class="input-group">
+
+                            <span class="input-group-text">
+                                $
+                            </span>
+
+                            <input asp-for="Importe"
+                                   class="form-control text-end" />
+
+                        </div>
+
+                        <span asp-validation-for="Importe"
+                              class="text-danger">
+                        </span>
+
+                    </div>
 
 
 
 
-				</div>
+                    <div class="col-md-3 mb-3">
 
-				<div class="row">
+                        <label asp-for="Rpa"
+                               class="form-label fw-semibold">
+                            RPA
+                        </label>
 
-					<div class="col-md-12 mb-3">
+                        <div class="input-group">
 
-						<label asp-for="Descripcion"
-							   class="form-label fw-semibold">
-							Descripción
-						</label>
+                            <span class="input-group-text">
+                                #
+                            </span>
 
-						<textarea asp-for="Descripcion"
-								  class="form-control"
-								  rows="4">
+                            <input asp-for="Rpa"
+                                   class="form-control text-start" />
+
+                        </div>
+
+                        <span asp-validation-for="Rpa"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
+
+
+
+                </div>
+
+                <div class="row">
+
+                    <div class="col-md-12 mb-3">
+
+                        <label asp-for="Descripcion"
+                               class="form-label fw-semibold">
+                            Descripción
+                        </label>
+
+                        <textarea asp-for="Descripcion"
+                                  class="form-control"
+                                  rows="4">
                         </textarea>
 
-						<span asp-validation-for="Descripcion"
-							  class="text-danger">
-						</span>
+                        <span asp-validation-for="Descripcion"
+                              class="text-danger">
+                        </span>
 
-					</div>
+                    </div>
 
-				</div>
+                </div>
 
-				<div class="row">
+                <div class="row">
 
-					<div class="col-md-6 mb-3">
+                    <div class="col-md-6 mb-3">
 
-						<label asp-for="Archivo"
-							   class="form-label fw-semibold">
-						</label>
+                        <label asp-for="Archivo"
+                               class="form-label fw-semibold">
+                        </label>
 
-						<input asp-for="Archivo"
-							   type="file"
-							   class="form-control"
-							   accept=".pdf" />
+                        <input asp-for="Archivo"
+                               type="file"
+                               class="form-control"
+                               accept=".pdf" />
 
-						<small class="text-muted">
-							Solo archivos PDF
-						</small>
+                        <small class="text-muted">
+                            Solo archivos PDF
+                        </small>
 
-						<span asp-validation-for="Archivo"
-							  class="text-danger">
-						</span>
+                        <span asp-validation-for="Archivo"
+                              class="text-danger">
+                        </span>
 
 
 
-					</div>
+                    </div>
 
-				</div>
+                </div>
 
-				<hr />
+                <hr />
 
-				<div class="d-flex justify-content-end gap-2">
+                <div class="d-flex justify-content-end gap-2">
 
-					<a asp-area="AdminFinancieros"
-					   asp-controller="Dsp"
-					   asp-action="Index"
-					   class="btn btn-outline-secondary">
+                    <a asp-area="AdminFinancieros"
+                       asp-controller="Dsp"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary">
 
-						<i class="bi bi-x-circle"></i>
-						Cancelar
-					</a>
+                        <i class="bi bi-x-circle"></i>
+                        Cancelar
+                    </a>
 
-					<button type="submit"
-							class="btn btn-primary">
+                    <button type="submit"
+                            class="btn btn-primary">
 
-						<i class="bi bi-save"></i>
-						Guardar DSP
-					</button>
+                        <i class="bi bi-save"></i>
+                        Guardar DSP
+                    </button>
 
-				</div>
+                </div>
 
-			</div>
+            </div>
 
-		</div>
+        </div>
 
-	</form>
+    </form>
 
 </div>
 
 @section Scripts {
 
-	@{
-		await Html.RenderPartialAsync("_ValidationScriptsPartial");
-	}
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
 
 
 

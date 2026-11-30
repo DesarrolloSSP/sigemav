@@ -128,14 +128,9 @@ public partial class BdSigeMavContext : DbContext
 
     public virtual DbSet<VwControlFinancieroMantenimiento> VwControlFinancieroMantenimientos { get; set; }
 
-    
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-    {
+    { }
 
-    }
-
-    //#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-    //        => optionsBuilder.UseSqlServer("Server=10.8.3.115;Database=DBSigemav;User Id=sassp;Password=s4$5pBr2025;TrustServerCertificate=True;");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -197,10 +192,42 @@ public partial class BdSigeMavContext : DbContext
 
             entity.ToTable("ClaveAdministrativa");
 
+            entity.Property(e => e.Benf)
+                .HasMaxLength(10)
+                .IsUnicode(false)
+                .HasColumnName("BENF");
             entity.Property(e => e.ClaveAdmin)
                 .HasMaxLength(50)
                 .IsUnicode(false);
             entity.Property(e => e.FechaCreacion).HasColumnType("datetime");
+            entity.Property(e => e.Ff)
+                .HasMaxLength(10)
+                .IsUnicode(false)
+                .HasColumnName("FF");
+            entity.Property(e => e.Fun)
+                .HasMaxLength(10)
+                .IsUnicode(false)
+                .HasColumnName("FUN");
+            entity.Property(e => e.Mod)
+                .HasMaxLength(10)
+                .IsUnicode(false)
+                .HasColumnName("MOD");
+            entity.Property(e => e.Ods)
+                .HasMaxLength(10)
+                .IsUnicode(false)
+                .HasColumnName("ODS");
+            entity.Property(e => e.Pp)
+                .HasMaxLength(10)
+                .IsUnicode(false)
+                .HasColumnName("PP");
+            entity.Property(e => e.Sec)
+                .HasMaxLength(10)
+                .IsUnicode(false)
+                .HasColumnName("SEC");
+            entity.Property(e => e.Tg)
+                .HasMaxLength(10)
+                .IsUnicode(false)
+                .HasColumnName("TG");
         });
 
         modelBuilder.Entity<Color>(entity =>
@@ -383,6 +410,10 @@ public partial class BdSigeMavContext : DbContext
             entity.Property(e => e.NoDsp)
                 .HasMaxLength(30)
                 .IsFixedLength();
+            entity.Property(e => e.Rpa)
+                .HasMaxLength(50)
+                .IsFixedLength()
+                .HasColumnName("RPA");
             entity.Property(e => e.RutaArchivo).HasMaxLength(200);
         });
 
@@ -1436,14 +1467,37 @@ public partial class BdSigeMavContext : DbContext
 
             entity.HasIndex(e => e.PlacaActual, "UX_UnidadVehicular_PlacaActual")
                 .IsUnique()
-                .HasFilter("([PlacaActual]<>'ALTA')");
+                .HasFilter("([PlacaActual]<>'SIN PLACA')");
 
             entity.Property(e => e.Activo).HasDefaultValue(true);
+            entity.Property(e => e.Factura)
+                .HasMaxLength(50)
+                .IsUnicode(false)
+                .HasDefaultValue("S/F");
             entity.Property(e => e.FechaCreacion).HasDefaultValueSql("(sysdatetime())");
+            entity.Property(e => e.FechaFactura)
+                .HasMaxLength(10)
+                .IsUnicode(false)
+                .HasDefaultValue("N/D");
+            entity.Property(e => e.Kilometraje).HasDefaultValue(100);
+            entity.Property(e => e.MotivoInactivoId).HasDefaultValue(1);
+            entity.Property(e => e.NoMotor)
+                .HasMaxLength(40)
+                .IsUnicode(false)
+                .HasDefaultValue("S/N");
             entity.Property(e => e.NumeroEconomico).HasMaxLength(15);
             entity.Property(e => e.NumeroSerie).HasMaxLength(30);
             entity.Property(e => e.Observaciones).HasMaxLength(500);
             entity.Property(e => e.PlacaActual).HasMaxLength(10);
+            entity.Property(e => e.PlacaAnterior)
+                .HasMaxLength(10)
+                .IsUnicode(false)
+                .HasDefaultValue("SIN PLACA");
+            entity.Property(e => e.Precio).HasColumnType("decimal(18, 2)");
+            entity.Property(e => e.TarjetaCirculacion)
+                .HasMaxLength(20)
+                .IsUnicode(false)
+                .HasDefaultValue("S/N");
 
             entity.HasOne(d => d.Anio).WithMany(p => p.UnidadVehiculars)
                 .HasForeignKey(d => d.AnioId)

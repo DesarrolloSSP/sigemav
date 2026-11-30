@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using SIGEMAV.Models.Entities;
 using SIGEMAV.Models.ViewModels.Financieros.Odp;
 using SIGEMAV.Models.ViewModels.OrdeDePago;
 using SIGEMAV.Models.ViewModels.OrdenDePago;
@@ -13,8 +14,9 @@ namespace SIGEMAV.Services.Interfaces.Financieros
 
         Task<byte[]> GenerarExcel(string id);
 
-
+        Task<List<FirmanteResult>> ObtenerFirmantes(int areaId);
 
     }
+
 
 }

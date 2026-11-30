@@ -33,10 +33,9 @@ namespace SIGEMAV.Models.ViewModels.Financieros.Disponibilidad
         [Range(0.01, 20000000, ErrorMessage = "El importe no puede exceder 20 millones")]
         [Display(Name = "Importe")]
         public decimal? Importe { get; set; }
-              
+
 
         public bool Activo { get; set; }
-
 
         [Required(ErrorMessage = "Seleccione No. Dsp")]
         [Display(Name = "Dsp")]

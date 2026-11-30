@@ -99,9 +99,7 @@ namespace SIGEMAV.Areas.Admin.Controllers
                 // =========================
 
                 bool resultado =
-                    await _service.Guardar(
-                        model,
-                        rutaArchivo);
+                    await _service.Guardar(model, rutaArchivo);
 
                 if (!resultado)
                 {
