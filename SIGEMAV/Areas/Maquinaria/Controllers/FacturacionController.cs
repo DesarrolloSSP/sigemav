@@ -401,10 +401,13 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
                     .Include(x =>
                         x.FacturaMantenimientoDocumentos)
 
+                    .Include(x=> x.Mantenimiento.SolicitudMantenimiento)
+
                     .AsNoTracking()
 
                     .FirstOrDefaultAsync(x =>
                         x.FacturaMantenimientoId == id);
+
 
             if (factura == null)
             {
@@ -491,6 +494,8 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
 
                     Observaciones =
                         factura.Observaciones,
+
+                    NumeroOficio = factura.Mantenimiento.SolicitudMantenimiento.NumeroOficio,
 
                     //-------------------------------------------------
                     // DETALLES

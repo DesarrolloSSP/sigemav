@@ -2264,10 +2264,10 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                         &&
                         x.ModeloId == unidad.ModeloId &&
                         x.AnioId == unidad.AnioId
-                        //&&
-                        //x.TransmisionId == unidad.TransmisionId
-                        //&&
-                        //x.CilindroId == unidad.CilindroId
+                        &&
+                        x.TransmisionId == unidad.TransmisionId
+                        &&
+                        x.CilindroId == unidad.CilindroId
                         )
                     .Select(x => new
                     {
@@ -3365,83 +3365,66 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 var body = new Body();
 
                 // -------------------------------------------------
-                // Configuración visual
+                // Configuración visual (Ancho útil: 12240 - 340 - 340 = 11560)
                 // -------------------------------------------------
-
-                const int anchoTotal = 10540;
+                const int anchoPagina = 12240;
+                const int margenIzquierdo = 340;
+                const int margenDerecho = 340;
+                const int anchoTotal = anchoPagina - margenIzquierdo - margenDerecho; // 11560 dxa
 
                 string colorBorde = "000000";
                 string colorEncabezado = "D9D9D9";
                 string colorGris = "F2F2F2";
 
+                // Helper para ajustar proporcionalmente cualquier arreglo de anchos a anchoTotal (11560)
+                int[] AjustarAnchos(params int[] anchosBase)
+                {
+                    int sumaActual = anchosBase.Sum();
+                    if (sumaActual == anchoTotal || sumaActual == 0) return anchosBase;
+
+                    var ajustados = anchosBase
+                        .Select(a => (int)Math.Round((double)a * anchoTotal / sumaActual))
+                        .ToArray();
+
+                    // Corregir diferencia por redondeo en la última columna
+                    ajustados[^1] += anchoTotal - ajustados.Sum();
+                    return ajustados;
+                }
+
                 // -------------------------------------------------
                 // Helpers locales para tablas
                 // -------------------------------------------------
-
-
-
-
-
-
                 Table CrearTablaLocal(
                     int[] anchos,
                     int alturaFilas = 0,
-                    HeightRuleValues? tipoAltura = null)
+                    HeightRuleValues? tipoAltura = null,
+                    bool ajustarAlAnchoTotal = true)
                 {
-                    // Valor predeterminado.
                     tipoAltura ??= HeightRuleValues.AtLeast;
 
-                    var tabla = new Table();
+                    var anchosFinales = ajustarAlAnchoTotal ? AjustarAnchos(anchos) : anchos;
 
+                    var tabla = new Table();
                     var propiedades = new TableProperties();
 
-                    // 1. Ancho total.
+                    // 1. Ancho total exacto (11560 dxa).
                     propiedades.Append(
                         new TableWidth
                         {
-                            Width = anchos.Sum().ToString(),
+                            Width = anchosFinales.Sum().ToString(),
                             Type = TableWidthUnitValues.Dxa
                         });
 
                     // 2. Bordes.
                     propiedades.Append(
                         new TableBorders(
-                            new TopBorder
-                            {
-                                Val = BorderValues.Single,
-                                Size = 6,
-                                Color = colorBorde
-                            },
-                            new LeftBorder
-                            {
-                                Val = BorderValues.Single,
-                                Size = 6,
-                                Color = colorBorde
-                            },
-                            new BottomBorder
-                            {
-                                Val = BorderValues.Single,
-                                Size = 6,
-                                Color = colorBorde
-                            },
-                            new RightBorder
-                            {
-                                Val = BorderValues.Single,
-                                Size = 6,
-                                Color = colorBorde
-                            },
-                            new InsideHorizontalBorder
-                            {
-                                Val = BorderValues.Single,
-                                Size = 6,
-                                Color = colorBorde
-                            },
-                            new InsideVerticalBorder
-                            {
-                                Val = BorderValues.Single,
-                                Size = 6,
-                                Color = colorBorde
-                            }));
+                            new TopBorder { Val = BorderValues.Single, Size = 6, Color = colorBorde },
+                            new LeftBorder { Val = BorderValues.Single, Size = 6, Color = colorBorde },
+                            new BottomBorder { Val = BorderValues.Single, Size = 6, Color = colorBorde },
+                            new RightBorder { Val = BorderValues.Single, Size = 6, Color = colorBorde },
+                            new InsideHorizontalBorder { Val = BorderValues.Single, Size = 6, Color = colorBorde },
+                            new InsideVerticalBorder { Val = BorderValues.Single, Size = 6, Color = colorBorde }
+                        ));
 
                     // 3. Distribución fija.
                     propiedades.Append(
@@ -3454,8 +3437,7 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
 
                     // 4. Columnas.
                     var grid = new TableGrid();
-
-                    foreach (var ancho in anchos)
+                    foreach (var ancho in anchosFinales)
                     {
                         grid.Append(
                             new GridColumn
@@ -3469,44 +3451,44 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                     return tabla;
                 }
 
-
-
-
                 TableRow CrearFilaLocal(
-          int altura = 0,
-          HeightRuleValues? tipoAltura = null)
+                    int altura = 0,
+                    HeightRuleValues? tipoAltura = null,
+                    bool dividirEntrePaginas = false)
                 {
                     var fila = new TableRow();
 
+                    var propiedadesFila = new TableRowProperties();
+
                     if (altura > 0)
                     {
-                        tipoAltura ??= HeightRuleValues.AtLeast;
-
-                        fila.Append(
-                            new TableRowProperties(
-                                new TableRowHeight
-                                {
-                                    Val = (uint)altura,
-                                    HeightType = tipoAltura.Value
-                                }));
+                        propiedadesFila.Append(
+                            new TableRowHeight
+                            {
+                                Val = (uint)altura,
+                                HeightType = tipoAltura ?? HeightRuleValues.AtLeast
+                            });
                     }
+
+                    if (!dividirEntrePaginas)
+                    {
+                        propiedadesFila.Append(new CantSplit());
+                    }
+
+                    fila.Append(propiedadesFila);
 
                     return fila;
                 }
 
-
-
-
-
                 TableCell CrearCeldaLocal(
-                 string texto,
-                 int ancho,
-                 double tamano = 7,
-                 bool negrita = false,
-                 JustificationValues? alineacion = null,
-                 bool sombreado = false,
-                 MergedCellValues? combinacionVertical = null,
-                 int margenVertical = 0)
+                    string texto,
+                    int ancho,
+                    double tamano = 7,
+                    bool negrita = false,
+                    JustificationValues? alineacion = null,
+                    bool sombreado = false,
+                    MergedCellValues? combinacionVertical = null,
+                    int margenVertical = 0)
                 {
                     alineacion ??= JustificationValues.Center;
 
@@ -3540,7 +3522,6 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                             });
                     }
 
-                    // Margen interno vertical.
                     if (margenVertical > 0)
                     {
                         propiedades.Append(
@@ -3571,7 +3552,7 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                         CrearParrafo(
                             new[]
                             {
-                CrearRun(texto, tamano, bold: negrita)
+                    CrearRun(texto, tamano, bold: negrita)
                             },
                             alineacion.Value,
                             0));
@@ -3579,12 +3560,9 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                     return celda;
                 }
 
-
-
                 TableCell CrearCeldaContenidoLocal(int ancho, List<Paragraph> parrafos)
                 {
                     var celda = new TableCell();
-
                     var propiedades = new TableCellProperties();
 
                     propiedades.Append(
@@ -3594,7 +3572,6 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                             Type = TableWidthUnitValues.Dxa
                         });
 
-                    // Alinear el contenido verticalmente en la parte superior.
                     propiedades.Append(
                         new TableCellVerticalAlignment
                         {
@@ -3611,14 +3588,11 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                     return celda;
                 }
 
-
-
                 // =================================================
-                // 6. ENCABEZADO CON LOGO
+                // 6. ENCABEZADO CON LOGO (sin recorte superior)
                 // =================================================
 
                 var headerPart = mainPart.AddNewPart<HeaderPart>();
-
                 var header = new Header();
 
                 var logoPath = Path.Combine(
@@ -3628,7 +3602,6 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                     "veracruz2025_2.png");
 
                 var headerParagraph = new Paragraph();
-
                 var headerProperties = new ParagraphProperties();
 
                 headerProperties.Append(
@@ -3636,7 +3609,6 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                     {
                         Before = "0",
                         After = "0",
-                        Line = "220",
                         LineRule = LineSpacingRuleValues.Auto
                     });
 
@@ -3650,19 +3622,17 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
 
                 if (File.Exists(logoPath))
                 {
-                    var imagePart = headerPart.AddImagePart(
-                        ImagePartType.Png);
+                    var imagePart = headerPart.AddImagePart(ImagePartType.Png);
 
                     using (var imageStream = File.OpenRead(logoPath))
                     {
                         imagePart.FeedData(imageStream);
                     }
 
-                    string relationshipId =
-                        headerPart.GetIdOfPart(imagePart);
+                    string relationshipId = headerPart.GetIdOfPart(imagePart);
 
-                    //headerParagraph.Append(new Run(CrearImagenWord(relationshipId,160,55)));
-                    headerParagraph.Append(new Run(CrearImagenWord(relationshipId, 220, 55)));
+                    // Tamaño equilibrado (216 x 54, proporción 4:1) con margen superior holgado
+                    headerParagraph.Append(new Run(CrearImagenWord(relationshipId, 216, 54)));
                 }
                 else
                 {
@@ -3674,29 +3644,43 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 }
 
                 header.Append(headerParagraph);
-
                 headerPart.Header = header;
                 headerPart.Header.Save();
-                body.Append(CrearParrafoVacio(3));
+
+                //body.Append(CrearParrafoVacio(3));
+
+                // Helper local para obtener el arreglo exacto de anchos escalados a anchoTotal (11560)
+                int[] ResolverAnchos(params int[] anchosBase)
+                {
+                    int sumaActual = anchosBase.Sum();
+                    if (sumaActual == 0) return anchosBase;
+                    if (sumaActual == anchoTotal) return anchosBase;
+
+                    var ajustados = anchosBase
+                        .Select(a => (int)Math.Round((double)a * anchoTotal / sumaActual))
+                        .ToArray();
+
+                    ajustados[^1] += anchoTotal - ajustados.Sum();
+                    return ajustados;
+                }
 
                 // =================================================
                 // 7. TÍTULO, FOLIO, ÁREA, FECHA Y OFICIO
                 // =================================================
 
-                var tablaEncabezado = CrearTablaLocal(
-                    new[] { 6840, 1200, 2500 });
+                var anchosEncabezado = ResolverAnchos(6840, 1200, 2500);
+                var tablaEncabezado = CrearTablaLocal(anchosEncabezado);
 
                 // -------------------------------------------------
                 // FILA 1: TÍTULO Y FOLIO
                 // -------------------------------------------------
-
                 var filaTitulo = new TableRow();
 
                 filaTitulo.Append(
                     CrearCeldaLocal(
                         "DICTAMEN TÉCNICO DE AUTORIZACIÓN PARA INGRESO A TALLER",
-                        6840,
-                        8.5,
+                        anchosEncabezado[0],
+                        9,
                         true,
                         JustificationValues.Center,
                         true));
@@ -3704,28 +3688,30 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 filaTitulo.Append(
                     CrearCeldaLocal(
                         "FOLIO:",
-                        1200,
-                        7,
+                        anchosEncabezado[1],
+                        9,
                         true,
                         JustificationValues.Center));
 
                 filaTitulo.Append(
                     CrearCeldaLocal(
                         solicitud.Folio ?? "",
-                        2500,
-                        7.5,
+                        anchosEncabezado[2],
+                        9,
                         true,
                         JustificationValues.Center));
+
                 tablaEncabezado.Append(filaTitulo);
 
                 // -------------------------------------------------
                 // FILA 2: ÁREA (INICIO DE COMBINACIÓN), FECHA
                 // -------------------------------------------------
                 var filaArea = new TableRow();
+
                 var celdaArea = CrearCeldaLocal(
                     $"ÁREA: {(solicitud.AreaSolicitante?.AreaNombre ?? "N/A").ToUpper()}",
-                    6840,
-                    7.5,
+                    anchosEncabezado[0],
+                    9,
                     true,
                     JustificationValues.Left,
                     combinacionVertical: MergedCellValues.Restart);
@@ -3735,27 +3721,26 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 filaArea.Append(
                     CrearCeldaLocal(
                         "FECHA:",
-                        1200,
-                        7,
+                        anchosEncabezado[1],
+                        9,
                         true));
 
                 filaArea.Append(
                     CrearCeldaLocal(
                         fechaFormateada,
-                        2500,
-                        7.5));
+                        anchosEncabezado[2],
+                        9));
 
                 tablaEncabezado.Append(filaArea);
 
                 // -------------------------------------------------
                 // FILA 3: CONTINUACIÓN DE ÁREA, NO. OFICIO
                 // -------------------------------------------------
-
                 var filaOficio = new TableRow();
 
                 var celdaAreaContinuacion = CrearCeldaLocal(
                     "",
-                    6840,
+                    anchosEncabezado[0],
                     7,
                     combinacionVertical: MergedCellValues.Continue);
 
@@ -3764,20 +3749,19 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 filaOficio.Append(
                     CrearCeldaLocal(
                         "No. OFICIO:",
-                        1200,
-                        7,
+                        anchosEncabezado[1],
+                        8,
                         true));
 
                 filaOficio.Append(
                     CrearCeldaLocal(
                         solicitud.NumeroOficio ?? "",
-                        2500,
-                        7));
+                        anchosEncabezado[2],
+                        8));
 
                 tablaEncabezado.Append(filaOficio);
 
                 body.Append(tablaEncabezado);
-                //body.Append(CrearParrafoVacio(3));
 
 
 
@@ -3785,62 +3769,37 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 // 8. DATOS DE LA UNIDAD VEHICULAR
                 // =================================================
 
-                // -------------------------------------------------
-                // CONFIGURACIÓN DE ANCHOS
-                // -------------------------------------------------
-
-                int[] anchosVehiculo =
-                {
-                        1475, 2315, 1265, 2315,
-                        1055, 845, 635, 635
-                    };
-
-                // -------------------------------------------------
-                // CONFIGURACIÓN DE ALTURAS (TWIPS)
-                // -------------------------------------------------
+                int[] anchosVehiculo = ResolverAnchos(
+                    1475, 2315, 1265, 2315,
+                    1055, 845, 635, 635);
 
                 int alturaEncabezadosVehiculo = 50;
                 int alturaDatosVehiculo = 400;
 
-                // -------------------------------------------------
-                // CONFIGURACIÓN DE MÁRGENES INTERNOS (TWIPS)
-                // -------------------------------------------------
-
                 int margenEncabezadosVehiculo = 100;
                 int margenDatosVehiculo = 100;
-
-                // -------------------------------------------------
-                // CONFIGURACIÓN DE ALTURA
-                // -------------------------------------------------
 
                 HeightRuleValues tipoAlturaEncabezados = HeightRuleValues.AtLeast;
                 HeightRuleValues tipoAlturaDatos = HeightRuleValues.AtLeast;
 
-                // -------------------------------------------------
-                // CREAR TABLA
-                // -------------------------------------------------
-
                 var tablaVehiculo = CrearTablaLocal(anchosVehiculo);
 
-                // =================================================
                 // FILA 1: ENCABEZADOS
-                // =================================================
-
                 var filaTitulosVehiculo = CrearFilaLocal(
                     alturaEncabezadosVehiculo,
                     tipoAlturaEncabezados);
 
                 string[] encabezadosVehiculo =
                 {
-                            "MARCA",
-                            "TIPO",
-                            "PLACA",
-                            "SERIE",
-                            "NUM. ECON.",
-                            "MODELO",
-                            "CIL.",
-                            "KM."
-                        };
+                    "MARCA",
+                    "TIPO",
+                    "PLACA",
+                    "SERIE",
+                    "NUM. ECON.",
+                    "MODELO",
+                    "CIL.",
+                    "KM."
+                };
 
                 for (int i = 0; i < encabezadosVehiculo.Length; i++)
                 {
@@ -3848,7 +3807,7 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                         CrearCeldaLocal(
                             encabezadosVehiculo[i],
                             anchosVehiculo[i],
-                            6.5,
+                            8,
                             true,
                             JustificationValues.Center,
                             true,
@@ -3857,24 +3816,21 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
 
                 tablaVehiculo.Append(filaTitulosVehiculo);
 
-                // =================================================
                 // FILA 2: DATOS DEL VEHÍCULO
-                // =================================================
-
                 var filaDatosVehiculo = CrearFilaLocal(
                     alturaDatosVehiculo,
                     tipoAlturaDatos);
 
                 string[] datosVehiculo =
                 {
-                    marca,
-                    modeloNombre,
-                    placa,
-                    numSerie,
-                    numEcon,
-                    anioModelo,
-                    cilindros,
-                    kilometraje
+                    marca ?? "",
+                    modeloNombre ?? "",
+                    placa ?? "",
+                    numSerie ?? "",
+                    numEcon ?? "",
+                    anioModelo ?? "",
+                    cilindros ?? "",
+                    kilometraje ?? ""
                 };
 
                 for (int i = 0; i < datosVehiculo.Length; i++)
@@ -3883,35 +3839,29 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                         CrearCeldaLocal(
                             datosVehiculo[i],
                             anchosVehiculo[i],
-                            7,
+                            8,
                             i == 0 || i == 2,
                             JustificationValues.Center,
                             margenVertical: margenDatosVehiculo));
                 }
 
                 tablaVehiculo.Append(filaDatosVehiculo);
-
-                // =================================================
-                // AGREGAR AL DOCUMENTO
-                // =================================================
-
                 body.Append(tablaVehiculo);
-                //body.Append(CrearParrafoVacio(3));
 
                 // =================================================
                 // 9. PRESTADOR DE SERVICIOS
                 // =================================================
 
-                var tablaPrestador = CrearTablaLocal(
-                    new[] { 2400, anchoTotal - 2400 });
+                var anchosPrestador = ResolverAnchos(2400, anchoTotal - 2400);
+                var tablaPrestador = CrearTablaLocal(anchosPrestador);
 
-                var filaPrestador = new TableRow();
+                var filaPrestador = CrearFilaLocal(
+                    alturaEncabezadosVehiculo,
+                    tipoAlturaEncabezados);
 
-                filaPrestador.Append(
-                    CrearCeldaLocal(
-                        "PRESTADOR DE SERVICIOS:",
-                        2400,
-                        7,
+                filaPrestador.Append(CrearCeldaLocal("PRESTADOR DE SERVICIOS:",
+                        anchosPrestador[0],
+                        8,
                         true,
                         JustificationValues.Left,
                         true,
@@ -3920,45 +3870,35 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 filaPrestador.Append(
                     CrearCeldaLocal(
                         solicitud.Taller?.RazonSocial ?? "POR ASIGNAR",
-                        anchoTotal - 2400,
-                        7,
+                        anchosPrestador[1],
+                        9,
                         true,
                         JustificationValues.Left,
                         margenVertical: margenEncabezadosVehiculo));
 
                 tablaPrestador.Append(filaPrestador);
-
                 body.Append(tablaPrestador);
-                //body.Append(CrearParrafoVacio(3));
 
                 // =================================================
                 // 10. DETALLE DE SERVICIOS AUTORIZADOS
                 // =================================================
 
-                // -------------------------------------------------
-                // CONFIGURACIÓN DE ALTURAS (TWIPS)
-                // -------------------------------------------------
-
                 int alturaTituloServicios = 420;
+
+                // [AJUSTE DE ESPACIO DE SERVICIOS]
+                // Incrementa este valor (en twips; 20 twips = 1 pt, 567 twips ≈ 1 cm) para dar más alto
+                // al recuadro de servicios autorizados (por ejemplo: 5000, 5600, 6200).
                 int alturaMinimaContenidoServicios = 5000;
+                int incrementoEspacioServicios = 0; // Suma extra opcional para subir/bajar el espacio de servicios
+                int alturaTotalContenidoServicios = alturaMinimaContenidoServicios + incrementoEspacioServicios;
 
-                HeightRuleValues tipoAlturaTituloServicios =
-                    HeightRuleValues.AtLeast;
+                HeightRuleValues tipoAlturaTituloServicios = HeightRuleValues.AtLeast;
+                HeightRuleValues tipoAlturaContenidoServicios = HeightRuleValues.AtLeast;
 
-                HeightRuleValues tipoAlturaContenidoServicios =
-                    HeightRuleValues.AtLeast;
+                var anchosServicios = new[] { anchoTotal };
+                var tablaServicios = CrearTablaLocal(anchosServicios);
 
-                // -------------------------------------------------
-                // CREAR TABLA
-                // -------------------------------------------------
-
-                var tablaServicios = CrearTablaLocal(
-                    new[] { anchoTotal });
-
-                // =================================================
-                // FILA 1: TÍTULO
-                // =================================================
-
+                // FILA 1: TÍTULO (Encabezado de la sección; no define el alto del área de detalle)
                 var filaTituloServicios = CrearFilaLocal(
                     alturaTituloServicios,
                     tipoAlturaTituloServicios);
@@ -3966,8 +3906,8 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 filaTituloServicios.Append(
                     CrearCeldaLocal(
                         "DETALLE DE SERVICIOS AUTORIZADOS:",
-                        anchoTotal,
-                        7,
+                        anchosServicios[0],
+                        9,
                         true,
                         JustificationValues.Center,
                         true));
@@ -3975,11 +3915,12 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 tablaServicios.Append(filaTituloServicios);
 
                 // =================================================
-                // FILA 2: CONTENIDO DE SERVICIOS
+                // FILA 2: FILA QUE INCREMENTA EL ESPACIO DE SERVICIOS
+                // Esta fila controla la altura mínima del bloque de servicios mediante
+                // 'alturaTotalContenidoServicios' y el espaciado entre párrafos.
                 // =================================================
-
                 var filaContenidoServicios = CrearFilaLocal(
-                    alturaMinimaContenidoServicios,
+                    alturaTotalContenidoServicios,
                     tipoAlturaContenidoServicios);
 
                 var parrafosServicios = new List<Paragraph>();
@@ -3992,19 +3933,19 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 {
                     foreach (var item in detallesActivos)
                     {
-                        string texto =
-                            $"• ({item.Cantidad}) {item.ConceptoServicio?.ConceptoServicioNombre ?? "SERVICIO"}";
+                        string texto = $"• ({item.Cantidad}) {item.ConceptoServicio?.ConceptoServicioNombre ?? "SERVICIO"}";
 
                         if (!string.IsNullOrWhiteSpace(item.Observaciones))
                         {
                             texto += $" — ({item.Observaciones})";
                         }
 
+                        // El 4.º parámetro de CrearParrafo controla el espaciado posterior entre cada renglón de servicio
                         parrafosServicios.Add(
                             CrearParrafo(
                                 new[]
                                 {
-                    CrearRun(texto, 7)
+                    CrearRun(texto, 8)
                                 },
                                 JustificationValues.Left,
                                 3));
@@ -4025,48 +3966,39 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                             0));
                 }
 
-                // Crear celda con el contenido.
-                filaContenidoServicios.Append(
-                    CrearCeldaContenidoLocal(
-                        anchoTotal,
-                        parrafosServicios));
-
+                // Celda de la FILA 2 (incrementa el espacio de servicios): recibe la lista de párrafos
+                filaContenidoServicios.Append(CrearCeldaContenidoLocal(anchosServicios[0], parrafosServicios));
                 tablaServicios.Append(filaContenidoServicios);
 
-                // =================================================
-                // AGREGAR AL DOCUMENTO
-                // =================================================
-
                 body.Append(tablaServicios);
-                //body.Append(CrearParrafoVacio(3));
 
                 // =================================================
                 // 11. REFACCIONES Y MANO DE OBRA
                 // =================================================
 
-                int[] anchosCasillas =
-                {
-                    4005, 1265, 4005, 1265
-                };
+                int[] anchosCasillas = ResolverAnchos(4005, 1265, 4005, 1265);
 
                 var tablaCasillas = CrearTablaLocal(anchosCasillas);
 
-                var filaCasillas = new TableRow();
+                var filaCasillas = CrearFilaLocal(
+                    alturaEncabezadosVehiculo,
+                    tipoAlturaEncabezados);
 
                 filaCasillas.Append(
                     CrearCeldaLocal(
                         "REFACCIONES:",
                         anchosCasillas[0],
-                        6.5,
+                        9,
                         true,
                         JustificationValues.Left,
-                        true));
+                        true,
+                        margenVertical: margenEncabezadosVehiculo));
 
                 filaCasillas.Append(
                     CrearCeldaLocal(
                         tieneRefacciones ? "X" : " - ",
                         anchosCasillas[1],
-                        7.5,
+                        8.5,
                         true,
                         margenVertical: margenEncabezadosVehiculo));
 
@@ -4074,7 +4006,7 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                     CrearCeldaLocal(
                         "MANO DE OBRA:",
                         anchosCasillas[2],
-                        6.5,
+                        9,
                         true,
                         JustificationValues.Left,
                         true,
@@ -4084,29 +4016,27 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                     CrearCeldaLocal(
                         tieneManoObra ? "X" : " - ",
                         anchosCasillas[3],
-                        7.5,
+                        8.5,
                         true,
                         margenVertical: margenEncabezadosVehiculo));
 
                 tablaCasillas.Append(filaCasillas);
-
                 body.Append(tablaCasillas);
-                //body.Append(CrearParrafoVacio(3));
 
                 // =================================================
                 // 12. TIPOS DE SERVICIO
                 // =================================================
 
-                int[] anchosTipos =
-                {
-            2670, 850,
-            2670, 850,
-            2670, 830
-        };
+                int[] anchosTipos = ResolverAnchos(
+                    2670, 850,
+                    2670, 850,
+                    2670, 830);
 
                 var tablaTipos = CrearTablaLocal(anchosTipos);
 
-                var filaTipos = new TableRow();
+                var filaTipos = CrearFilaLocal(
+                    alturaEncabezadosVehiculo,
+                    tipoAlturaEncabezados);
 
                 string[] etiquetasTipos =
                 {
@@ -4121,33 +4051,19 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 for (int i = 0; i < etiquetasTipos.Length; i++)
                 {
                     bool esCasilla = i % 2 != 0;
-
                     filaTipos.Append(
                         CrearCeldaLocal(
                             etiquetasTipos[i],
                             anchosTipos[i],
-                            esCasilla ? 7.5 : 6,
-                            esCasilla || !esCasilla,
+                            9,
+                            true,
                             JustificationValues.Center,
                             !esCasilla,
-                            margenVertical: margenEncabezadosVehiculo
-                            ));
+                            margenVertical: margenEncabezadosVehiculo));
                 }
 
                 tablaTipos.Append(filaTipos);
-
                 body.Append(tablaTipos);
-                //body.Append(CrearParrafoVacio(5));
-
-                // =================================================
-                // 13. BLOQUES DE FIRMAS
-                // =================================================
-
-                // Cada firma conserva:
-                // - Título.
-                // - Espacio para firma autógrafa.
-                // - Nombre.
-                // - Cargo.
 
                 // =================================================
                 // HELPER: CONSTRUIR TABLA DE FIRMAS
@@ -4160,13 +4076,7 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                     int anchoColumna)
                 {
                     var tabla = new Table();
-
-                    // -------------------------------------------------
-                    // PROPIEDADES DE LA TABLA INTERNA
-                    // -------------------------------------------------
-
                     var propiedades = new TableProperties();
-
                     propiedades.Append(
                         new TableWidth
                         {
@@ -4193,9 +4103,7 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
 
                     tabla.Append(propiedades);
 
-                    // Una sola columna.
                     var grid = new TableGrid();
-
                     grid.Append(
                         new GridColumn
                         {
@@ -4204,46 +4112,38 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
 
                     tabla.Append(grid);
 
-                    // -------------------------------------------------
-                    // RECORRER FIRMAS
-                    // -------------------------------------------------
-
                     foreach (var firma in firmas)
                     {
-                        // ---------------------------------------------
                         // FILA 1: TÍTULO
-                        // ---------------------------------------------
-
-                        var filaTitulo = new TableRow();
+                        var filaTitulo = CrearFilaLocal(
+                            0,
+                            HeightRuleValues.AtLeast);
 
                         filaTitulo.Append(
                             CrearCeldaLocal(
                                 firma.Titulo,
                                 anchoColumna,
-                                5.5,
+                                10,
                                 true,
                                 JustificationValues.Center,
                                 true));
 
                         tabla.Append(filaTitulo);
 
-                        // ---------------------------------------------
                         // FILA 2: ESPACIO PARA FIRMA
-                        // ---------------------------------------------
-
-                        var filaEspacio = new TableRow();
+                        var filaEspacio = CrearFilaLocal(
+                            alturaFirma,
+                            HeightRuleValues.Exact);
 
                         var celdaEspacio = new TableCell();
 
                         var propiedadesEspacio = new TableCellProperties();
-
                         propiedadesEspacio.Append(
                             new TableCellWidth
                             {
                                 Width = anchoColumna.ToString(),
                                 Type = TableWidthUnitValues.Dxa
                             });
-
                         propiedadesEspacio.Append(
                             new TableCellVerticalAlignment
                             {
@@ -4253,7 +4153,6 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                         celdaEspacio.Append(propiedadesEspacio);
 
                         var parrafoEspacio = new Paragraph();
-
                         parrafoEspacio.Append(
                             new ParagraphProperties(
                                 new SpacingBetweenLines
@@ -4263,41 +4162,28 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                                     Line = alturaFirma.ToString(),
                                     LineRule = LineSpacingRuleValues.Exact
                                 }));
-
-                        parrafoEspacio.Append(
-                            new Run(new Text(" "))
-                        );
+                        parrafoEspacio.Append(new Run(new Text(" ")));
 
                         celdaEspacio.Append(parrafoEspacio);
-
                         filaEspacio.Append(celdaEspacio);
-
                         tabla.Append(filaEspacio);
 
-                        // ---------------------------------------------
                         // FILA 3: NOMBRE Y CARGO
-                        // ---------------------------------------------
-
-                        var filaNombre = new TableRow();
+                        var filaNombre = CrearFilaLocal(
+                            0,
+                            HeightRuleValues.AtLeast);
 
                         var parrafosNombre = new List<Paragraph>
-        {
-            CrearParrafo(
-                new[]
-                {
-                    CrearRun(firma.Nombre, 6)
-                },
-                JustificationValues.Center,
-                0),
-
-            CrearParrafo(
-                new[]
-                {
-                    CrearRun(firma.Cargo, 6, bold: true)
-                },
-                JustificationValues.Center,
-                0)
-        };
+                            {
+                                CrearParrafo(
+                                    new[] { CrearRun(firma.Nombre ?? "", 10) },
+                                    JustificationValues.Center,
+                                    0),
+                                CrearParrafo(
+                                    new[] { CrearRun(firma.Cargo ?? "", 10, bold: true) },
+                                    JustificationValues.Center,
+                                    0)
+                            };
 
                         filaNombre.Append(
                             CrearCeldaContenidoLocal(
@@ -4310,92 +4196,99 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                     return tabla;
                 }
 
+                // Helper local para párrafo mínimo requerido tras tabla anidada en TableCell
+                Paragraph CrearParrafoCierreCelda()
+                {
+                    var p = new Paragraph();
+                    p.Append(
+                        new ParagraphProperties(
+                            new SpacingBetweenLines
+                            {
+                                Before = "0",
+                                After = "0",
+                                Line = "20",
+                                LineRule = LineSpacingRuleValues.Exact
+                            },
+                            new ParagraphMarkRunProperties(
+                                new FontSize { Val = "2" }
+                            )));
+                    return p;
+                }
+
                 // =================================================
-                // DEFINICIÓN DE FIRMAS
+                // 13. DEFINICIÓN Y TABLA DE FIRMAS
                 // =================================================
 
-                // Columna izquierda: solicitante y supervisor.
                 var firmasIzquierda = new[]
                 {
-    (
-        "SOLICITUD DEL ÁREA USUARIA",
-        ObtenerNombre("SOLICITANTE"),
-        ObtenerCargo("SOLICITANTE")
-    ),
-    (
-        "SUPERVISA, VERIFICA Y VALIDA REPARACIÓN",
-        ObtenerNombre("SUPERVISOR"),
-        ObtenerCargo("SUPERVISOR")
-    )
-};
+                    (
+                        "SOLICITUD DEL ÁREA USUARIA",
+                        ObtenerNombre("SOLICITANTE"),
+                        ObtenerCargo("SOLICITANTE")
+                    ),
+                    (
+                        "SUPERVISA, VERIFICA Y VALIDA REPARACIÓN",
+                        ObtenerNombre("SUPERVISOR"),
+                        ObtenerCargo("SUPERVISOR")
+                    )
+                };
 
-                // Columna derecha: subdirector, director y autoriza.
-                var firmasDerecha = new[]
-                {
-    (
-        "REVISIÓN DE SOLICITUD",
-        ObtenerNombre("SUBDIRECTOR_MAQUINARIA"),
-        ObtenerCargo("SUBDIRECTOR_MAQUINARIA")
-    ),
-    (
-        "Vo. Bo.",
-        ObtenerNombre("DIRECTOR_RECURSOS"),
-        ObtenerCargo("DIRECTOR_RECURSOS")
-    ),
-    (
-        "AUTORIZA",
-        ObtenerNombre("AUTORIZA"),
-        ObtenerCargo("AUTORIZA")
-    )
-};
+                                var firmasDerecha = new[]
+                                {
+                    (
+                        "REVISIÓN DE SOLICITUD",
+                        ObtenerNombre("SUBDIRECTOR_MAQUINARIA"),
+                        ObtenerCargo("SUBDIRECTOR_MAQUINARIA")
+                    ),
+                    (
+                        "Vo. Bo.",
+                        ObtenerNombre("DIRECTOR_RECURSOS"),
+                        ObtenerCargo("DIRECTOR_RECURSOS")
+                    ),
+                    (
+                        "AUTORIZA",
+                        ObtenerNombre("AUTORIZA"),
+                        ObtenerCargo("AUTORIZA")
+                    )
+                };
 
-                // =================================================
-                // TABLA EXTERIOR DE DOS COLUMNAS
-                // =================================================
+                int[] anchosFirmas = ResolverAnchos(anchoTotal / 2, anchoTotal - (anchoTotal / 2));
+                int anchoColumnaIzq = anchosFirmas[0]; // 5780 twips con anchoTotal = 11560
+                int anchoColumnaDer = anchosFirmas[1]; // 5780 twips con anchoTotal = 11560
 
-                int anchoColumnaFirmas = anchoTotal / 2;
-
-                var tablaFirmas = CrearTablaLocal(
-                    new[]
-                    {
-        anchoColumnaFirmas,
-        anchoTotal - anchoColumnaFirmas
-                    });
-
-                // =================================================
-                // CONSTRUIR AMBAS TABLAS INTERNAS
-                // =================================================
+                var tablaFirmas = CrearTablaLocal(anchosFirmas);
 
                 var tablaFirmasIzquierda = CrearTablaFirmas(
                     firmasIzquierda,
                     2200,
                     1400,
-                    anchoColumnaFirmas);
+                    anchoColumnaIzq);
 
                 var tablaFirmasDerecha = CrearTablaFirmas(
                     firmasDerecha,
                     1466,
                     800,
-                    anchoTotal - anchoColumnaFirmas);
+                    anchoColumnaDer);
 
-                // =================================================
-                // FILA EXTERIOR
-                // =================================================
+                var filaFirmas = CrearFilaLocal(
+                    0,
+                    HeightRuleValues.AtLeast);
 
-                var filaFirmas = new TableRow();
-
-                // -------------------------------------------------
-                // CELDA IZQUIERDA
-                // -------------------------------------------------
-
+                // CELDA IZQUIERDA (márgenes en 0 para ajuste exacto de tabla anidada)
                 var celdaIzquierda = new TableCell();
-
                 celdaIzquierda.Append(
                     new TableCellProperties(
                         new TableCellWidth
                         {
-                            Width = anchoColumnaFirmas.ToString(),
+                            Width = anchoColumnaIzq.ToString(),
                             Type = TableWidthUnitValues.Dxa
+                        },
+                        new TableCellMargin
+                        {
+                            TopMargin = new TopMargin { Width = "0", Type = TableWidthUnitValues.Dxa },
+                            BottomMargin = new BottomMargin { Width = "0", Type = TableWidthUnitValues.Dxa },
+                            LeftMargin = new LeftMargin { Width = "0", Type = TableWidthUnitValues.Dxa },
+                            RightMargin = new RightMargin { Width = "0", Type = TableWidthUnitValues.Dxa }
                         },
                         new TableCellVerticalAlignment
                         {
@@ -4403,22 +4296,24 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                         }));
 
                 celdaIzquierda.Append(tablaFirmasIzquierda);
-                celdaIzquierda.Append(new Paragraph());
-
+                celdaIzquierda.Append(CrearParrafoCierreCelda());
                 filaFirmas.Append(celdaIzquierda);
 
-                // -------------------------------------------------
-                // CELDA DERECHA
-                // -------------------------------------------------
-
+                // CELDA DERECHA (márgenes en 0 para ajuste exacto de tabla anidada)
                 var celdaDerecha = new TableCell();
-
                 celdaDerecha.Append(
                     new TableCellProperties(
                         new TableCellWidth
                         {
-                            Width = (anchoTotal - anchoColumnaFirmas).ToString(),
+                            Width = anchoColumnaDer.ToString(),
                             Type = TableWidthUnitValues.Dxa
+                        },
+                        new TableCellMargin
+                        {
+                            TopMargin = new TopMargin { Width = "0", Type = TableWidthUnitValues.Dxa },
+                            BottomMargin = new BottomMargin { Width = "0", Type = TableWidthUnitValues.Dxa },
+                            LeftMargin = new LeftMargin { Width = "0", Type = TableWidthUnitValues.Dxa },
+                            RightMargin = new RightMargin { Width = "0", Type = TableWidthUnitValues.Dxa }
                         },
                         new TableCellVerticalAlignment
                         {
@@ -4426,18 +4321,11 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                         }));
 
                 celdaDerecha.Append(tablaFirmasDerecha);
-                celdaDerecha.Append(new Paragraph());
-
+                celdaDerecha.Append(CrearParrafoCierreCelda());
                 filaFirmas.Append(celdaDerecha);
 
-                // =================================================
-                // AGREGAR TABLA AL DOCUMENTO
-                // =================================================
                 tablaFirmas.Append(filaFirmas);
                 body.Append(tablaFirmas);
-
-
-
 
                 // =================================================
                 // 14. CONFIGURACIÓN DE PÁGINA
@@ -4455,25 +4343,24 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 sectionProperties.Append(
                     new PageSize
                     {
-                        Width = 12240,
-                        Height = 15840,
+                        Width = (uint)anchoPagina, // 12240 dxa (Carta)
+                        Height = 15840,            // 15840 dxa (Carta)
                         Orient = PageOrientationValues.Portrait
                     });
 
                 sectionProperties.Append(
                     new PageMargin
                     {
-                        Top = 900,
-                        Bottom = 1700,
-                        Left = 850,
-                        Right = 850,
-                        Header = 350,
-                        Footer = 450,
+                        Top = 1417,                     // 2.5 cm
+                        Bottom = 550,                   // Margen inferior compactado
+                        Left = (uint)margenIzquierdo,   // 340 dxa (0.6 cm)
+                        Right = (uint)margenDerecho,    // 340 dxa (0.6 cm)
+                        Header = 220,                   // Mayor separación desde el borde superior de la hoja
+                        Footer = 85,
                         Gutter = 0
                     });
 
                 body.Append(sectionProperties);
-
                 mainPart.Document.Append(body);
                 mainPart.Document.Save();
             }
@@ -4489,7 +4376,7 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 validationStream,
                 false))
             {
-                var validator = new OpenXmlValidator();
+                var validator = new OpenXmlValidator(FileFormatVersions.Microsoft365);
 
                 var errores = validator.Validate(document)
                     .Take(20)
@@ -21774,8 +21661,7 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
 
         public async Task EliminarMunicipioAsync(int municipioId)
         {
-            var municipio = await _context.Municipios
-                .FirstOrDefaultAsync(m => m.MunicipioId == municipioId);
+            var municipio = await _context.Municipios.FirstOrDefaultAsync(m => m.MunicipioId == municipioId);
 
             if (municipio == null)
             {
