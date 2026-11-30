@@ -10,6 +10,7 @@ namespace SIGEMAV.Areas.Admin.Controllers
 
     [Area("AdminFinancieros")]
     [Authorize(Roles = "AdminFinancieros,Sysadmin")]
+    //301126
     public class DspController : Controller
     {
         private readonly IDspService _service;
@@ -99,9 +100,7 @@ namespace SIGEMAV.Areas.Admin.Controllers
                 // =========================
 
                 bool resultado =
-                    await _service.Guardar(
-                        model,
-                        rutaArchivo);
+                    await _service.Guardar(model, rutaArchivo);
 
                 if (!resultado)
                 {

@@ -9,6 +9,22 @@ public partial class ClaveAdministrativa
 
     public string ClaveAdmin { get; set; } = null!;
 
+    public string? Fun { get; set; }
+
+    public string? Ods { get; set; }
+
+    public string? Sec { get; set; }
+
+    public string? Mod { get; set; }
+
+    public string? Pp { get; set; }
+
+    public string? Benf { get; set; }
+
+    public string? Ff { get; set; }
+
+    public string? Tg { get; set; }
+
     public bool Activo { get; set; }
 
     public DateTime FechaCreacion { get; set; }

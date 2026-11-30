@@ -24,48 +24,6 @@ namespace SIGEMAV.Services.Implementations.Financieros
 
 
 
-        //public async Task<List<OrdenDePagoVM>> Obtener(string numeroOficio)
-        //{
-
-
-
-        //    var resultado = await _context.OrdenDePagoResults
-        //        .FromSqlInterpolated(
-        //            $"EXEC dbo.usp_OrdenDePago @folio={numeroOficio}")
-        //        .AsNoTracking()
-        //        .ToListAsync();
-
-        //    return resultado.Select(x => new OrdenDePagoVM
-        //    {
-        //        NumeroOficio = x.NumeroOficio,
-        //        Partida = x.Partida,
-
-        //        FacturaMantenimientoId = x.FacturaMantenimientoId,
-        //        FacturaDetalleId = x.FacturaDetalleId,
-        //        MantenimientoDetalleId = x.MantenimientoDetalleId,
-
-        //        UUID = x.UUID,
-        //        Serie = x.Serie,
-        //        Folio = x.Folio,
-        //        FechaFactura = x.FechaFactura,
-
-        //        RFCEmisor = x.RFCEmisor,
-        //        RazonSocial = x.RazonSocial,
-        //        ClabeInterbancaria = x.ClabeInterbancaria,
-        //        PlacaActual = x.PlacaActual,
-        //        ConceptoServicioNombre = x.ConceptoServicioNombre,
-
-        //        IdObjetoGasto = x.IdObjetoGasto,
-        //        ClaveObjGasto = x.ClaveObjGasto,
-        //        Descripcion = x.Descripcion,
-
-        //        Origen = x.Origen,
-        //        Importe = x.Importe,
-        //        Cantidad = x.Cantidad
-
-        //    }).ToList();
-        //}
-
         public async Task<List<OrdenDePagoVM>> Obtener(string numeroOficio)
         {
             var resultado = await _context.Database
@@ -109,10 +67,21 @@ namespace SIGEMAV.Services.Implementations.Financieros
 
         public async Task<byte[]?> GenerarExcel(string folio)
         {
-           
+
             var encabezado = await ObtenerEncabezado(folio);
 
             var detalles = await Obtener(folio);
+
+
+            if (encabezado == null)
+                return null;
+
+            var firmantes = await ObtenerFirmantes(encabezado.AreaId);
+
+            System.Diagnostics.Debug.WriteLine($"Número de oficio: {encabezado?.NumeroOficio}");
+
+            System.Diagnostics.Debug.WriteLine($"No DSP: {encabezado?.NoDsp}");
+
 
             if (encabezado == null || detalles == null || !detalles.Any())
                 return null;
@@ -135,9 +104,11 @@ namespace SIGEMAV.Services.Implementations.Financieros
             // ENCABEZADO GENERAL
             // =====================================================
 
-            ws.Cell("J4").Value = folio;
-            ws.Range("J4").Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-            ws.Range("J4").Style.Font.FontSize = 9;
+
+            //NO TRAMITE
+            //ws.Cell("J4").Value = folio;
+            //ws.Range("J4").Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            //ws.Range("J4").Style.Font.FontSize = 9;
 
             // Fecha de factura
             var fechasFactura = detalles
@@ -161,10 +132,7 @@ namespace SIGEMAV.Services.Implementations.Financieros
             // =====================================================
 
             // Proveedor y CLABE
-            ws.Cell("B9").Value =
-                encabezado.RazonSocial +
-                Environment.NewLine +
-                "CLABE: " + encabezado.ClabeInterbancaria;
+            ws.Cell("B9").Value = encabezado.RazonSocial + Environment.NewLine + "CLABE: " + encabezado.ClabeInterbancaria;
 
             ws.Range("B9:B12").Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
 
@@ -177,16 +145,11 @@ namespace SIGEMAV.Services.Implementations.Financieros
             ws.Cell("A4").Value = encabezado.AreaSolicitante;
 
             ws.Cell("B8").Value = encabezado.ClaveProyecto;
-            ws.Range("C14:K14").Style.Font.FontSize = 10;
+
+            //ws.Range("C14:K14").Style.Font.FontSize = 10;
 
             ws.Cell("C8").Value = encabezado.AreaSolicitante;
             ws.Range("C8:K8").Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-
-
-            ws.Cell("E30").Value = encabezado.Contrato;
-            ws.Range("C14:K14").Style.Font.FontSize = 10;
-            //ws.Range("I43:J43").Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-
 
 
             // =====================================================
@@ -195,9 +158,9 @@ namespace SIGEMAV.Services.Implementations.Financieros
 
             decimal totalGeneral = detalles.Sum(x => x.Importe);
 
+
             // Total numérico
             ws.Cell("B14").Value = totalGeneral;
-
             ws.Cell("B14").Style.NumberFormat.Format = "$#,##0.00";
 
             // Total en letra
@@ -205,13 +168,14 @@ namespace SIGEMAV.Services.Implementations.Financieros
 
             ws.Cell("C14").Value = ImporteEnLetras(totalGeneral);
 
-            ws.Range("C14:K14").Style.Alignment.Horizontal =
-                XLAlignmentHorizontalValues.Center;
+            ws.Range("C14:K14").Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
 
-            ws.Range("C14:K14").Style.Alignment.Vertical =
-                XLAlignmentVerticalValues.Center;
+            ws.Range("C14:K14").Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
 
             ws.Range("C14:K14").Style.Alignment.WrapText = true;
+            ws.Range("C14:K14").Style.Font.FontSize = 10;
+
+
 
             // =====================================================
             // AGRUPAR POR OBJETO DE GASTO
@@ -240,17 +204,12 @@ namespace SIGEMAV.Services.Implementations.Financieros
                 filasRequeridas += 1;             // Espacio
             }
 
-          
+
+            // 1. CALCULAR FILAS NECESARIAS
             int filasDisponibles = 7;
+            int filasExtras = Math.Max(0, filasRequeridas - filasDisponibles);
 
-            int filasExtras = Math.Max(
-                0,
-                filasRequeridas - filasDisponibles);
-
-            // =====================================================
-            // INSERTAR FILAS ANTES DE DSP
-            // =====================================================
-
+            // 2. INSERTAR FILAS SI SON NECESARIAS
             if (filasExtras > 0)
             {
                 ws.Row(29).InsertRowsAbove(filasExtras);
@@ -258,13 +217,9 @@ namespace SIGEMAV.Services.Implementations.Financieros
                 for (int i = 0; i < filasExtras; i++)
                 {
                     int nuevaFila = 29 + i;
-
-                    // Copiar formato de una fila de detalle
                     ws.Row(28).CopyTo(ws.Row(nuevaFila));
-
                     ws.Row(nuevaFila).Clear(XLClearOptions.Contents);
 
-                   
                     ws.Range($"A{nuevaFila}:B{nuevaFila}").Merge();
                     ws.Range($"C{nuevaFila}:D{nuevaFila}").Merge();
                     ws.Range($"I{nuevaFila}:J{nuevaFila}").Merge();
@@ -272,6 +227,101 @@ namespace SIGEMAV.Services.Implementations.Financieros
                     ws.Range($"Q{nuevaFila}:R{nuevaFila}").Merge();
                 }
             }
+
+            // ASIGNAR FIRMANTES AL MACHOTE
+
+            var solicitante = firmantes.FirstOrDefault(x => x.ClavePuesto == "SOLICITANTE");
+            var revisor = firmantes.FirstOrDefault(x => x.ClavePuesto == "REVISOR");
+            var vobo = firmantes.FirstOrDefault(x => x.ClavePuesto == "VOBO");
+            var autoriza = firmantes.FirstOrDefault(x => x.ClavePuesto == "AUTORIZA");
+
+
+            // Ajustar filas por las filas adicionales insertadas
+            int filaNombre = 35 + filasExtras;
+            int filaCargo = 41 + filasExtras;
+
+            // SOLICITANTE
+            ws.Cell($"C{filaNombre}").Value = solicitante?.NombreCompleto ?? "";
+            ws.Cell($"C{filaCargo}").Value = solicitante?.Cargo ?? "";
+
+            // REVISOR
+            ws.Cell($"F{filaNombre}").Value = revisor?.NombreCompleto ?? "";
+            ws.Cell($"F{filaCargo}").Value = revisor?.Cargo ?? "";
+
+            // VOBO
+            ws.Cell($"I{filaNombre}").Value = vobo?.NombreCompleto ?? "";
+            ws.Cell($"I{filaCargo}").Value = vobo?.Cargo ?? "";
+
+            // AUTORIZA
+            ws.Cell($"L{filaNombre}").Value = autoriza?.NombreCompleto ?? "";
+            ws.Cell($"L{filaCargo}").Value = autoriza?.Cargo ?? "";
+
+
+            // Centrar cargos
+            string[] columnasFirmantes = { "C", "F", "I", "L" };
+
+            foreach (var columna in columnasFirmantes)
+            {
+                ws.Cell($"{columna}{filaNombre}").Style.Alignment.Horizontal =
+                    XLAlignmentHorizontalValues.Center;
+
+                ws.Cell($"{columna}{filaNombre}").Style.Alignment.Vertical =
+                    XLAlignmentVerticalValues.Center;
+
+                ws.Cell($"{columna}{filaNombre}").Style.Alignment.WrapText = true;
+
+                ws.Cell($"{columna}{filaCargo}").Style.Alignment.Horizontal =
+                    XLAlignmentHorizontalValues.Center;
+
+                ws.Cell($"{columna}{filaCargo}").Style.Alignment.Vertical =
+                    XLAlignmentVerticalValues.Center;
+
+                ws.Cell($"{columna}{filaCargo}").Style.Alignment.WrapText = true;
+            }
+
+
+
+            // DATOS DSP
+            int filaDsp = 29 + filasExtras;
+
+            ws.Cell($"B{filaDsp}").Value = encabezado.NoDsp;
+
+            ws.Cell($"B{filaDsp}").Style.Alignment.Horizontal =
+                XLAlignmentHorizontalValues.Center;
+
+            ws.Cell($"B{filaDsp}").Style.Alignment.Vertical =
+                XLAlignmentVerticalValues.Center;
+
+
+
+            ws.Cell($"E{filaDsp}").Value = encabezado.Contrato;
+
+            ws.Cell($"E{filaDsp}").Style.Alignment.Horizontal =
+                XLAlignmentHorizontalValues.Center;
+
+            ws.Cell($"E{filaDsp}").Style.Alignment.Vertical =
+                XLAlignmentVerticalValues.Center;
+
+
+            ws.Cell($"L{filaDsp}").Value = encabezado.Fianza;
+
+            ws.Cell($"L{filaDsp}").Style.Alignment.Horizontal =
+                XLAlignmentHorizontalValues.Center;
+
+            ws.Cell($"L{filaDsp}").Style.Alignment.Vertical =
+                XLAlignmentVerticalValues.Center;
+
+
+            int filaDsp2 = 30 + filasExtras;
+            ws.Cell($"B{filaDsp2}").Value = encabezado.RPA;
+
+            ws.Cell($"B{filaDsp2}").Style.Alignment.Horizontal =
+                XLAlignmentHorizontalValues.Center;
+
+            ws.Cell($"B{filaDsp2}").Style.Alignment.Vertical =
+                XLAlignmentVerticalValues.Center;
+
+
 
             // =====================================================
             // GENERAR DETALLE
@@ -285,9 +335,23 @@ namespace SIGEMAV.Services.Implementations.Financieros
                 // CABECERA OBJETO DE GASTO
                 // ---------------------------------------
 
+                //ws.Range($"A{fila}:B{fila}").Merge();
+                //ws.Cell($"A{fila}").Value = grupo.Key.ClaveObjGasto;
+
+
                 ws.Range($"A{fila}:B{fila}").Merge();
 
                 ws.Cell($"A{fila}").Value = grupo.Key.ClaveObjGasto;
+
+                // Centrar horizontalmente
+                ws.Range($"A{fila}:B{fila}").Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+
+                // Centrar verticalmente
+                ws.Range($"A{fila}:B{fila}").Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+
+                // Tamaño de fuente 10
+                ws.Range($"A{fila}:B{fila}").Style.Font.FontSize = 10;
+
 
                 // Ajustar combinación para la descripción
                 ws.Range($"C{fila}:D{fila}").Unmerge();
@@ -303,6 +367,7 @@ namespace SIGEMAV.Services.Implementations.Financieros
                 ws.Row(fila).Height = 35;
 
                 fila++;
+
 
                 // ---------------------------------------
                 // DETALLES DE FACTURAS
@@ -322,8 +387,7 @@ namespace SIGEMAV.Services.Implementations.Financieros
                     // FECHA DE FACTURA
                     ws.Cell($"G{fila}").Value = item.FechaFactura;
 
-                    ws.Cell($"G{fila}").Style.DateFormat.Format =
-                        "dd/MM/yyyy";
+                    ws.Cell($"G{fila}").Style.DateFormat.Format = "dd/MM/yyyy";
 
                     // PLACA
                     ws.Cell($"H{fila}").Value = item.PlacaActual;
@@ -334,13 +398,9 @@ namespace SIGEMAV.Services.Implementations.Financieros
                     // PROVEEDOR
                     ws.Cell($"K{fila}").Value = item.RazonSocial;
 
-                    ws.Range($"K{fila}:O{fila}")
-                        .Style.Alignment.Horizontal =
-                            XLAlignmentHorizontalValues.Center;
+                    ws.Range($"K{fila}:O{fila}").Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
 
-                    ws.Range($"K{fila}:O{fila}")
-                        .Style.Alignment.Vertical =
-                            XLAlignmentVerticalValues.Center;
+                    ws.Range($"K{fila}:O{fila}").Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
 
                     // IMPORTE
                     ws.Cell($"Q{fila}").Value = item.Importe;
@@ -362,7 +422,7 @@ namespace SIGEMAV.Services.Implementations.Financieros
                     .Style.Font.Bold = true;
 
                 fila++;
-               
+
                 fila++;
             }
 
@@ -388,8 +448,7 @@ namespace SIGEMAV.Services.Implementations.Financieros
             // IMPRESIÓN
             // =====================================================
 
-            ws.PageSetup.PageOrientation =
-                XLPageOrientation.Landscape;
+            ws.PageSetup.PageOrientation = XLPageOrientation.Landscape;
 
             ws.PageSetup.FitToPages(1, 0);
 
@@ -555,16 +614,30 @@ namespace SIGEMAV.Services.Implementations.Financieros
 
             return new OrdenDePagoEncabezadoVM
             {
-                NumeroOficio = encabezado.NumeroOficio,
-                RazonSocial = encabezado.RazonSocial,
-                ClabeInterbancaria = encabezado.Clabe,
-                NoDsp = encabezado.NoDsp,
-                ClaveProyecto = encabezado.ClaveProyecto,
-                AreaSolicitante = encabezado.AreaNombre,
-                Contrato = encabezado.Contrato
+                NumeroOficio = encabezado.NumeroOficio.Trim(),
+                RazonSocial = encabezado.RazonSocial.Trim(),
+                ClabeInterbancaria = encabezado.Clabe.Trim(),
+                NoDsp = encabezado.NoDsp.Trim(),
+                RPA = encabezado.RPA.Trim(),
+                ClaveProyecto = encabezado.ClaveProyecto.Trim(),
+                AreaSolicitante = encabezado.AreaNombre.Trim(),
+                Contrato = encabezado.Contrato.Trim(),
+                Fianza = encabezado.Fianza.Trim(),
+                AreaId = encabezado.AreaId
+
             };
         }
 
+        public async Task<List<FirmanteResult>> ObtenerFirmantes(int areaId)
+        {
+            return await _context.Database
+            .SqlQuery<FirmanteResult>($@"SELECT FirmanteId,ClavePuesto,NombreCompleto,Cargo,AreaId
+            FROM Firmante WHERE AreaId = {areaId}
+            AND Activo = 1
+            ORDER BY FirmanteId")
+            .ToListAsync();
+
+        }
 
 
     }

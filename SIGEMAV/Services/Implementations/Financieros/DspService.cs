@@ -44,6 +44,7 @@ namespace SIGEMAV.Services.Implementations.Financieros
                     NoDsp = x.NoDsp,
                     Descripcion = x.Descripcion,
                     Importe = x.Importe,
+                    Rpa = x.Rpa,
                     RutaArchivo = x.RutaArchivo,
                     Activo = x.Activo
                 })
@@ -72,6 +73,7 @@ namespace SIGEMAV.Services.Implementations.Financieros
                     NoDsp = model.NoDsp.Trim(),
                     Descripcion = model.Descripcion?.Trim(),
                     Importe = model.Importe!.Value,
+                    Rpa = model.Rpa?.Trim(),
                     RutaArchivo = rutaArchivo,
                     Activo = true
                 };
@@ -135,6 +137,8 @@ namespace SIGEMAV.Services.Implementations.Financieros
                 entity.Descripcion = model.Descripcion?.Trim();
 
                 entity.Importe = model.Importe!.Value;
+
+                entity.Rpa = model.Rpa?.Trim();
 
                 // =========================
                 // REEMPLAZAR PDF
@@ -247,6 +251,7 @@ namespace SIGEMAV.Services.Implementations.Financieros
                 Fecha = dsp.Fecha,
                 Descripcion = dsp.Descripcion.Trim(),
                 Importe = dsp.Importe,
+                Rpa = dsp.Rpa.Trim(),
                 RutaArchivo = dsp.RutaArchivo,
                 NoDsp = dsp.NoDsp.Trim(),
                 Activo = dsp.Activo

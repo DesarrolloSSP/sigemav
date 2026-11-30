@@ -7,8 +7,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Areas\Maquinaria\Controllers\UnidadVehicularController.cs" />
+    <Compile Remove="Services\Implementations\Maquinaria\MaquinariaService.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Folder Include="Areas\Maquinaria\Views\DSP\" />
     <Folder Include="Models\Data\" />
+    <Folder Include="Services\Implementations\Maquinaria\" />
   </ItemGroup>
 
   <ItemGroup>

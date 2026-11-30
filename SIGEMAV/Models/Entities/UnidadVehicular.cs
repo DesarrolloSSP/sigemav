@@ -35,6 +35,22 @@ public partial class UnidadVehicular
 
     public string? Observaciones { get; set; }
 
+    public int MotivoInactivoId { get; set; }
+
+    public string PlacaAnterior { get; set; } = null!;
+
+    public int Kilometraje { get; set; }
+
+    public string NoMotor { get; set; } = null!;
+
+    public string Factura { get; set; } = null!;
+
+    public string FechaFactura { get; set; } = null!;
+
+    public decimal Precio { get; set; }
+
+    public string TarjetaCirculacion { get; set; } = null!;
+
     public virtual Anio Anio { get; set; } = null!;
 
     public virtual Area? Area { get; set; }

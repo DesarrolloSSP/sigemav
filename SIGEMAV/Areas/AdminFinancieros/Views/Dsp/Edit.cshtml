@@ -1,294 +1,322 @@
 ﻿@model SIGEMAV.Models.ViewModels.Financieros.Dsp.DspEditarVM
 
 @{
-	ViewData["Title"] = "Editar DSP";
-	Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Editar DSP";
+    Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
 <div class="container-fluid">
 
 
-	@if (TempData["Error"] != null)
-	{
-		<div class="alert alert-danger alert-dismissible fade show auto-hide-alert"
-			 role="alert">
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show auto-hide-alert"
+             role="alert">
 
-			<i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
 
-			@TempData["Error"]
+            @TempData["Error"]
 
-			<button type="button"
-					class="btn-close"
-					data-bs-dismiss="alert">
-			</button>
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
 
-		</div>
-	}
+        </div>
+    }
 
-	@if (TempData["Success"] != null)
-	{
-		<div class="alert alert-success alert-dismissible fade show auto-hide-alert"
-			 role="alert">
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show auto-hide-alert"
+             role="alert">
 
-			<i class="bi bi-check-circle-fill me-2"></i>
+            <i class="bi bi-check-circle-fill me-2"></i>
 
-			@TempData["Success"]
+            @TempData["Success"]
 
-			<button type="button"
-					class="btn-close"
-					data-bs-dismiss="alert">
-			</button>
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
 
-		</div>
-	}
+        </div>
+    }
 
 	
-	<form asp-area="AdminFinancieros" asp-controller="Dsp" asp-action="Edit" method="post" enctype="multipart/form-data">
+    <form asp-area="AdminFinancieros" asp-controller="Dsp" asp-action="Edit" method="post" enctype="multipart/form-data">
 
-		<input asp-for="IdDsp" type="hidden" />
-		<input asp-for="RutaArchivo" type="hidden" />
+        <input asp-for="IdDsp" type="hidden" />
+        <input asp-for="RutaArchivo" type="hidden" />
 
-		<div class="card shadow-sm border-0">
+        <div class="card shadow-sm border-0">
 
-			<div class="card-header bg-white">
+            <div class="card-header bg-white">
 
-				<div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex justify-content-between align-items-center">
 
-					<div>
+                    <div>
 
-						<h3 class="fw-bold mb-0">
-							<i class="bi bi-pencil-square"></i>
-							Editar DSP
-						</h3>
+                        <h3 class="fw-bold mb-0">
+                            <i class="bi bi-pencil-square"></i>
+                            Editar DSP
+                        </h3>
 
-						<small class="text-muted">
-							Actualización de DSP
-						</small>
+                        <small class="text-muted">
+                            Actualización de DSP
+                        </small>
 
-					</div>
+                    </div>
 
-					<div>
+                    <div>
 
-						<a asp-area="AdminFinancieros"
-						   asp-controller="Dsp"
-						   asp-action="Index"
-						   class="btn btn-outline-secondary">
+                        <a asp-area="AdminFinancieros"
+                           asp-controller="Dsp"
+                           asp-action="Index"
+                           class="btn btn-outline-secondary">
 
-							<i class="bi bi-arrow-left"></i>
-							Regresar
+                            <i class="bi bi-arrow-left"></i>
+                            Regresar
 
-						</a>
+                        </a>
 
-					</div>
+                    </div>
 
-				</div>
+                </div>
 
-			</div>
+            </div>
 
-			<div class="card-body">
+            <div class="card-body">
 
-				<div asp-validation-summary="ModelOnly"
-					 class="alert alert-danger">
-				</div>
+                <div asp-validation-summary="ModelOnly"
+                     class="alert alert-danger">
+                </div>
 
-				<div class="row">
+                <div class="row">
 
-					<div class="col-md-3 mb-3">
+                    <div class="col-md-3 mb-3">
 
-						<label asp-for="Fecha"
-							   class="form-label fw-semibold">
+                        <label asp-for="Fecha"
+                               class="form-label fw-semibold">
 
-							Fecha
+                            Fecha
 
-						</label>
+                        </label>
 
-						<input asp-for="Fecha"
-							   type="date"
-							   class="form-control" />
+                        <input asp-for="Fecha"
+                               type="date"
+                               class="form-control" />
 
-						<span asp-validation-for="Fecha"
-							  class="text-danger">
-						</span>
+                        <span asp-validation-for="Fecha"
+                              class="text-danger">
+                        </span>
 
-					</div>
+                    </div>
 
-					<div class="col-md-3 mb-3">
+                    <div class="col-md-3 mb-3">
 
-						<label asp-for="NoDsp"
-							   class="form-label fw-semibold">
+                        <label asp-for="NoDsp"
+                               class="form-label fw-semibold">
 
-							No. DSP
+                            No. DSP
 
-						</label>
+                        </label>
 
-						<div class="input-group">
+                        <div class="input-group">
 
-							<span class="input-group-text">
-								#
-							</span>
+                            <span class="input-group-text">
+                                #
+                            </span>
 
-							<input asp-for="NoDsp"
-								   class="form-control text-start" />
+                            <input asp-for="NoDsp"
+                                   class="form-control text-start" />
 
-						</div>
+                        </div>
 
-						<span asp-validation-for="NoDsp"
-							  class="text-danger">
-						</span>
+                        <span asp-validation-for="NoDsp"
+                              class="text-danger">
+                        </span>
 
-					</div>
+                    </div>
 
-					<div class="col-md-3 mb-3">
+                    <div class="col-md-3 mb-3">
 
-						<label asp-for="Importe"
-							   class="form-label fw-semibold">
+                        <label asp-for="Importe"
+                               class="form-label fw-semibold">
 
-							Importe
+                            Importe
 
-						</label>
+                        </label>
 
-						<div class="input-group">
+                        <div class="input-group">
 
-							<span class="input-group-text">
-								$
-							</span>
+                            <span class="input-group-text">
+                                $
+                            </span>
 
-							<input asp-for="Importe"
-								   class="form-control text-start" />
+                            <input asp-for="Importe"
+                                   class="form-control text-start" />
 
-						</div>
+                        </div>
 
-						<span asp-validation-for="Importe"
-							  class="text-danger">
-						</span>
+                        <span asp-validation-for="Importe"
+                              class="text-danger">
+                        </span>
 
-					</div>
+                    </div>
 
-				</div>
 
-				<div class="row">
 
-					<div class="col-md-12 mb-3">
+                    <div class="col-md-3 mb-3">
 
-						<label asp-for="Descripcion"
-							   class="form-label fw-semibold">
+                        <label asp-for="Rpa"
+                               class="form-label fw-semibold">
+                            RPA
+                        </label>
 
-							Descripción
+                        <div class="input-group">
 
-						</label>
+                            <span class="input-group-text">
+                                #
+                            </span>
 
-						<textarea asp-for="Descripcion"
-								  class="form-control"
-								  rows="4"></textarea>
+                            <input asp-for="Rpa"
+                                   class="form-control text-start" />
 
-						<span asp-validation-for="Descripcion"
-							  class="text-danger">
-						</span>
+                        </div>
 
-					</div>
+                        <span asp-validation-for="Rpa"
+                              class="text-danger">
+                        </span>
 
-				</div>
+                    </div>
 
-				<div class="row">
 
-					<div class="col-md-6 mb-3">
 
-						<label asp-for="Archivo"
-							   class="form-label fw-semibold">
+                </div>
 
-							Nuevo archivo PDF
+                <div class="row">
 
-						</label>
+                    <div class="col-md-12 mb-3">
 
-						<input asp-for="Archivo"
-							   type="file"
-							   class="form-control"
-							   accept=".pdf" />
+                        <label asp-for="Descripcion"
+                               class="form-label fw-semibold">
 
-						<small class="text-muted">
-							Seleccione un PDF únicamente si desea reemplazar el actual.
-						</small>
+                            Descripción
 
-						<span asp-validation-for="Archivo"
-							  class="text-danger">
-						</span>
+                        </label>
 
-					</div>
+                        <textarea asp-for="Descripcion"
+                                  class="form-control"
+                                  rows="4"></textarea>
 
-					<div class="col-md-6 mb-3">
+                        <span asp-validation-for="Descripcion"
+                              class="text-danger">
+                        </span>
 
-						<label class="form-label fw-semibold">
+                    </div>
 
-							Archivo actual
+                </div>
 
-						</label>
+                <div class="row">
 
-						<div>
+                    <div class="col-md-6 mb-3">
 
-							@if (!string.IsNullOrWhiteSpace(Model.RutaArchivo))
-							{
-								<a asp-area="AdminFinancieros"
-								   asp-controller="Dsp"
-								   asp-action="VerPdf"
-								   asp-route-id="@Model.IdDsp"
-								   target="_blank"
-								   class="btn btn-outline-danger">
+                        <label asp-for="Archivo"
+                               class="form-label fw-semibold">
 
-									<i class="bi bi-file-earmark-pdf"></i>
-									Ver PDF Actual
+                            Nuevo archivo PDF
 
-								</a>
-							}
-							else
-							{
-								<span class="text-muted">
-									No existe archivo adjunto
-								</span>
-							}
+                        </label>
 
-						</div>
+                        <input asp-for="Archivo"
+                               type="file"
+                               class="form-control"
+                               accept=".pdf" />
 
-					</div>
+                        <small class="text-muted">
+                            Seleccione un PDF únicamente si desea reemplazar el actual.
+                        </small>
 
-				</div>
+                        <span asp-validation-for="Archivo"
+                              class="text-danger">
+                        </span>
 
-				<hr />
+                    </div>
 
-				<div class="d-flex justify-content-end gap-2">
+                    <div class="col-md-6 mb-3">
 
-					<a asp-area="AdminFinancieros"
-					   asp-controller="Dsp"
-					   asp-action="Index"
-					   class="btn btn-outline-secondary">
+                        <label class="form-label fw-semibold">
 
-						<i class="bi bi-x-circle"></i>
-						Cancelar
+                            Archivo actual
 
-					</a>
+                        </label>
 
-					<button type="submit"
-							class="btn btn-primary">
+                        <div>
 
-						<i class="bi bi-save"></i>
-						Actualizar DSP
+                            @if (!string.IsNullOrWhiteSpace(Model.RutaArchivo))
+                            {
+                                <a asp-area="AdminFinancieros"
+                                   asp-controller="Dsp"
+                                   asp-action="VerPdf"
+                                   asp-route-id="@Model.IdDsp"
+                                   target="_blank"
+                                   class="btn btn-outline-danger">
 
-					</button>
+                                    <i class="bi bi-file-earmark-pdf"></i>
+                                    Ver PDF Actual
 
-				</div>
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="text-muted">
+                                    No existe archivo adjunto
+                                </span>
+                            }
 
-			</div>
+                        </div>
 
-		</div>
+                    </div>
 
-	</form>
+                </div>
+
+                <hr />
+
+                <div class="d-flex justify-content-end gap-2">
+
+                    <a asp-area="AdminFinancieros"
+                       asp-controller="Dsp"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary">
+
+                        <i class="bi bi-x-circle"></i>
+                        Cancelar
+
+                    </a>
+
+                    <button type="submit"
+                            class="btn btn-primary">
+
+                        <i class="bi bi-save"></i>
+                        Actualizar DSP
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </form>
+
 	
-
 </div>
 
 @section Scripts {
 
-	@{
-		await Html.RenderPartialAsync("_ValidationScriptsPartial");
-	}
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
 
 }
