@@ -73,7 +73,7 @@ using System.Drawing;
 
 namespace SIGEMAV.Services.Implementations.Maquinaria
 {
-    public class MaquinariaService 
+    public class MaquinariaService : IMaquinariaService
     {
         private readonly BdSigeMavContext _context;
         private readonly IConfiguration _configuration;
@@ -95,180 +95,180 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
             _env = env;
         }
 
-     //   public async Task<PaginacionViewModel<UnidadVehicularViewModel>> ObtenerVehiculos(
-     //int pagina = 1,
-     //int registrosPorPagina = 10,
-     //string? busqueda = null,
-     //int? marcaId = null,
-     //int? modeloId = null,
-     //int? anioDesde = null,
-     //int? anioHasta = null,
-     //int? areaId = null,
-     //int? municipioId = null)
-     //   {
-     //       var query = _context.UnidadVehiculars
-     //           .AsNoTracking()
-     //           .Where(x => x.Activo);
+        public async Task<PaginacionViewModel<UnidadVehicularViewModel>> ObtenerVehiculos(
+     int pagina = 1,
+     int registrosPorPagina = 10,
+     string? busqueda = null,
+     int? marcaId = null,
+     int? modeloId = null,
+     int? anioDesde = null,
+     int? anioHasta = null,
+     int? areaId = null,
+     int? municipioId = null)
+        {
+            var query = _context.UnidadVehiculars
+                .AsNoTracking()
+                .Where(x => x.Activo);
 
-     //       //=====================================
-     //       // BÚSQUEDA GENERAL
-     //       //=====================================
+            //=====================================
+            // BÚSQUEDA GENERAL
+            //=====================================
 
-     //       if (!string.IsNullOrWhiteSpace(busqueda))
-     //       {
-     //           busqueda = busqueda.Trim();
+            if (!string.IsNullOrWhiteSpace(busqueda))
+            {
+                busqueda = busqueda.Trim();
 
-     //           query = query.Where(x =>
-     //               x.NumeroSerie.Contains(busqueda)
-     //               || x.NumeroEconomico.Contains(busqueda)
-     //               || x.PlacaActual.Contains(busqueda)
-     //               || x.Marca.MarcaNombre.Contains(busqueda)
-     //               || x.Modelo.ModeloNombre.Contains(busqueda));
-     //       }
+                query = query.Where(x =>
+                    x.NumeroSerie.Contains(busqueda)
+                    || x.NumeroEconomico.Contains(busqueda)
+                    || x.PlacaActual.Contains(busqueda)
+                    || x.Marca.MarcaNombre.Contains(busqueda)
+                    || x.Modelo.ModeloNombre.Contains(busqueda));
+            }
 
-     //       //=====================================
-     //       // FILTROS
-     //       //=====================================
+            //=====================================
+            // FILTROS
+            //=====================================
 
-     //       if (marcaId.HasValue)
-     //       {
-     //           query = query.Where(x =>
-     //               x.MarcaId == marcaId.Value);
-     //       }
+            if (marcaId.HasValue)
+            {
+                query = query.Where(x =>
+                    x.MarcaId == marcaId.Value);
+            }
 
-     //       if (modeloId.HasValue)
-     //       {
-     //           query = query.Where(x =>
-     //               x.ModeloId == modeloId.Value);
-     //       }
+            if (modeloId.HasValue)
+            {
+                query = query.Where(x =>
+                    x.ModeloId == modeloId.Value);
+            }
 
-     //       if (anioDesde.HasValue)
-     //       {
-     //           query = query.Where(x =>
-     //               x.AnioId >= anioDesde.Value);
-     //       }
+            if (anioDesde.HasValue)
+            {
+                query = query.Where(x =>
+                    x.AnioId >= anioDesde.Value);
+            }
 
-     //       if (anioHasta.HasValue)
-     //       {
-     //           query = query.Where(x =>
-     //               x.AnioId <= anioHasta.Value);
-     //       }
+            if (anioHasta.HasValue)
+            {
+                query = query.Where(x =>
+                    x.AnioId <= anioHasta.Value);
+            }
 
-     //       if (areaId.HasValue)
-     //       {
-     //           query = query.Where(x =>
-     //               x.AreaId == areaId.Value);
-     //       }
+            if (areaId.HasValue)
+            {
+                query = query.Where(x =>
+                    x.AreaId == areaId.Value);
+            }
 
-     //       if (municipioId.HasValue)
-     //       {
-     //           query = query.Where(x =>
-     //               x.MunicipioId == municipioId.Value);
-     //       }
+            if (municipioId.HasValue)
+            {
+                query = query.Where(x =>
+                    x.MunicipioId == municipioId.Value);
+            }
 
-     //       //=====================================
-     //       // TOTAL
-     //       //=====================================
+            //=====================================
+            // TOTAL
+            //=====================================
 
-     //       var totalRegistros =
-     //           await query.CountAsync();
+            var totalRegistros =
+                await query.CountAsync();
 
-     //       //=====================================
-     //       // REGISTROS
-     //       //=====================================
+            //=====================================
+            // REGISTROS
+            //=====================================
 
-     //       var registros = await query
+            var registros = await query
 
-     //           .OrderBy(x => x.UnidadVehicularId)
+                .OrderBy(x => x.UnidadVehicularId)
 
-     //           .Skip((pagina - 1) * registrosPorPagina)
+                .Skip((pagina - 1) * registrosPorPagina)
 
-     //           .Take(registrosPorPagina)
+                .Take(registrosPorPagina)
 
-     //           .Select(x => new UnidadVehicularViewModel
-     //           {
-     //               IdUnidadVehicular =
-     //                   x.UnidadVehicularId,
+                .Select(x => new UnidadVehicularViewModel
+                {
+                    IdUnidadVehicular =
+                        x.UnidadVehicularId,
 
-     //               NumeroSerie =
-     //                   x.NumeroSerie,
+                    NumeroSerie =
+                        x.NumeroSerie,
 
-     //               NumeroEconomico =
-     //                   x.NumeroEconomico,
+                    NumeroEconomico =
+                        x.NumeroEconomico,
 
-     //               PlacaActual =
-     //                   x.PlacaActual,
+                    PlacaActual =
+                        x.PlacaActual,
 
-     //               MarcaNombre =
-     //                   x.Marca.MarcaNombre,
+                    MarcaNombre =
+                        x.Marca.MarcaNombre,
 
-     //               ModeloNombre =
-     //                   x.Modelo.ModeloNombre,
+                    ModeloNombre =
+                        x.Modelo.ModeloNombre,
 
-     //               AnioNombre =
-     //                   x.Anio.AnioDescripcion,
+                    AnioNombre =
+                        x.Anio.AnioDescripcion,
 
-     //               ColorNombre =
-     //                   x.Color.ColorNombre,
+                    ColorNombre =
+                        x.Color.ColorNombre,
 
-     //               MunicipioNombre =
-     //                   x.Municipio.Nombre,
+                    MunicipioNombre =
+                        x.Municipio.Nombre,
 
-     //               AreaNombre =
-     //                   x.Area.AreaNombre,
+                    AreaNombre =
+                        x.Area.AreaNombre,
 
-     //               CilindroNombre =
-     //                   x.Cilindro.CilindroNombre,
+                    CilindroNombre =
+                        x.Cilindro.CilindroNombre,
 
-     //               TransmisionNombre =
-     //                   x.Transmision.TransmisionNombre,
+                    TransmisionNombre =
+                        x.Transmision.TransmisionNombre,
 
-     //               IdMarca =
-     //                   x.MarcaId,
+                    IdMarca =
+                        x.MarcaId,
 
-     //               IdModelo =
-     //                   x.ModeloId,
+                    IdModelo =
+                        x.ModeloId,
 
-     //               IdAnio =
-     //                   x.AnioId,
+                    IdAnio =
+                        x.AnioId,
 
-     //               IdColor =
-     //                   x.ColorId,
+                    IdColor =
+                        x.ColorId,
 
-     //               IdMunicipio =
-     //                   x.MunicipioId,
+                    IdMunicipio =
+                        x.MunicipioId,
 
-     //               IdArea =
-     //                   x.AreaId,
+                    IdArea =
+                        x.AreaId,
 
-     //               IdCilindro =
-     //                   x.CilindroId,
+                    IdCilindro =
+                        x.CilindroId,
 
-     //               IdTransmision =
-     //                   x.TransmisionId,
+                    IdTransmision =
+                        x.TransmisionId,
 
-     //               Activo =
-     //                   x.Activo
-     //           })
+                    Activo =
+                        x.Activo
+                })
 
-     //           .ToListAsync();
+                .ToListAsync();
 
-     //       return new PaginacionViewModel<UnidadVehicularViewModel>
-     //       {
-     //           Registros = registros,
+            return new PaginacionViewModel<UnidadVehicularViewModel>
+            {
+                Registros = registros,
 
-     //           PaginaActual = pagina,
+                PaginaActual = pagina,
 
-     //           RegistrosPorPagina = registrosPorPagina,
+                RegistrosPorPagina = registrosPorPagina,
 
-     //           TotalRegistros = totalRegistros,
+                TotalRegistros = totalRegistros,
 
-     //           TotalPaginas =
-     //               (int)Math.Ceiling(
-     //                   totalRegistros /
-     //                   (double)registrosPorPagina)
-     //       };
-     //   }
+                TotalPaginas =
+                    (int)Math.Ceiling(
+                        totalRegistros /
+                        (double)registrosPorPagina)
+            };
+        }
 
 
 
@@ -277,79 +277,74 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
 
         public async Task<List<SelectListItem>> ObtenerMarcas()
         {
-            //return await _context.Marcas
-            //    .AsNoTracking()
-            //    .Where(x => x.Activo == true)
-            //    .OrderBy(x => x.MarcaNombre)
-            //    .Select(x => new SelectListItem
-            //    {
-            //        Value = x.MarcaId.ToString(),
-            //        Text = x.MarcaNombre
-            //    })
-            //    .ToListAsync();
-            return null;
+            return await _context.Marcas
+                .AsNoTracking()
+                .Where(x => x.Activo == true)
+                .OrderBy(x => x.MarcaNombre)
+                .Select(x => new SelectListItem
+                {
+                    Value = x.MarcaId.ToString(),
+                    Text = x.MarcaNombre
+                })
+                .ToListAsync();
         }
 
         public async Task<List<SelectListItem>> ObtenerModelosPorMarca(int marcaId)
         {
-            //return await _context.Modelos
-            //    .AsNoTracking()
-            //    .Where(x => x.Activo == true)
-            //    .Where(x => x.MarcaId == marcaId)
-            //    .OrderBy(x => x.ModeloNombre)
-            //    .Select(x => new SelectListItem
-            //    {
-            //        Value = x.ModeloId.ToString(),
-            //        Text = x.ModeloNombre
-            //    })
-            //    .ToListAsync();
-            return null;
+            return await _context.Modelos
+                .AsNoTracking()
+                .Where(x => x.Activo == true)
+                .Where(x => x.MarcaId == marcaId)
+                .OrderBy(x => x.ModeloNombre)
+                .Select(x => new SelectListItem
+                {
+                    Value = x.ModeloId.ToString(),
+                    Text = x.ModeloNombre
+                })
+                .ToListAsync();
         }
 
         public async Task<List<SelectListItem>> ObtenerAnios()
         {
-            //return await _context.Anios
-            //    .AsNoTracking()
-            //    .Where(x => x.Activo == true)
-            //    .OrderByDescending(x => x.AnioDescripcion)
-            //    .Select(x => new SelectListItem
-            //    {
-            //        Value = x.AnioId.ToString(),
-            //        Text = x.AnioDescripcion
-            //    })
-            //    .ToListAsync();
-            return null;
+            return await _context.Anios
+                .AsNoTracking()
+                .Where(x => x.Activo == true)
+                .OrderByDescending(x => x.AnioDescripcion)
+                .Select(x => new SelectListItem
+                {
+                    Value = x.AnioId.ToString(),
+                    Text = x.AnioDescripcion
+                })
+                .ToListAsync();
         }
 
         public async Task<List<SelectListItem>> ObtenerColores()
         {
-        //    return await _context.Colors
-        //        .AsNoTracking()
-        //        .Where(x => x.Activo == true)
-        //        .OrderBy(x => x.ColorNombre)
-        //        .Where(x => x.Activo == true)
-        //        .Select(x => new SelectListItem
-        //        {
-        //            Value = x.ColorId.ToString(),
-        //            Text = x.ColorNombre
-        //        })
-        //        .ToListAsync();
-        return null;
+            return await _context.Colors
+                .AsNoTracking()
+                .Where(x => x.Activo == true)
+                .OrderBy(x => x.ColorNombre)
+                .Where(x => x.Activo == true)
+                .Select(x => new SelectListItem
+                {
+                    Value = x.ColorId.ToString(),
+                    Text = x.ColorNombre
+                })
+                .ToListAsync();
 
         }
 
         public async Task<List<SelectListItem>> ObtenerMunicipios()
         {
-            //return await _context.Municipios
-            //    .AsNoTracking()
-            //    .OrderBy(x => x.Nombre)
-            //    .Select(x => new SelectListItem
-            //    {
-            //        Value = x.MunicipioId.ToString(),
-            //        Text = x.Nombre
-            //    })
-            //    .ToListAsync();
-            return null;
+            return await _context.Municipios
+                .AsNoTracking()
+                .OrderBy(x => x.Nombre)
+                .Select(x => new SelectListItem
+                {
+                    Value = x.MunicipioId.ToString(),
+                    Text = x.Nombre
+                })
+                .ToListAsync();
         }
 
 
@@ -358,35 +353,29 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
 
         public async Task<List<SelectListItem>> ObtenerCilindro()
         {
-            //    return await _context.Cilindros
-            //        .AsNoTracking()
-            //        .OrderBy(x => x.CilindroNombre)
-            //        .Select(x => new SelectListItem
-            //        {
-            //            Value = x.CilindroId.ToString(),
-            //            Text = x.CilindroNombre
-            //        })
-            //        .ToListAsync();
-            return null;
-          
-
-
-
+            return await _context.Cilindros
+                .AsNoTracking()
+                .OrderBy(x => x.CilindroNombre)
+                .Select(x => new SelectListItem
+                {
+                    Value = x.CilindroId.ToString(),
+                    Text = x.CilindroNombre
+                })
+                .ToListAsync();
         }
 
         public async Task<List<SelectListItem>> ObtenerTransmision()
         {
-            //return await _context.Transmisions
-            //    .AsNoTracking()
-            //    .Where(x => x.Activo == true)
-            //    .OrderBy(x => x.TransmisionNombre)
-            //    .Select(x => new SelectListItem
-            //    {
-            //        Value = x.TransmisionId.ToString(),
-            //        Text = x.TransmisionNombre
-            //    })
-            //    .ToListAsync();
-            return null;
+            return await _context.Transmisions
+                .AsNoTracking()
+                .Where(x => x.Activo == true)
+                .OrderBy(x => x.TransmisionNombre)
+                .Select(x => new SelectListItem
+                {
+                    Value = x.TransmisionId.ToString(),
+                    Text = x.TransmisionNombre
+                })
+                .ToListAsync();
         }
 
 
@@ -415,20 +404,20 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 // Siempre debe ser único
                 // =========================================================
 
-                //var existeNumeroSerie =
-                //    await _context.UnidadVehiculars
-                //        .AnyAsync(x =>
-                //            x.NumeroSerie == dto.NumeroSerie);
+                var existeNumeroSerie =
+                    await _context.UnidadVehiculars
+                        .AnyAsync(x =>
+                            x.NumeroSerie == dto.NumeroSerie);
 
-                //if (existeNumeroSerie)
-                //{
-                //    return new ResultadoOperacionDto
-                //    {
-                //        Exitoso = false,
-                //        Mensaje =
-                //            "Ya existe un vehículo con el mismo número de serie."
-                //    };
-                //}
+                if (existeNumeroSerie)
+                {
+                    return new ResultadoOperacionDto
+                    {
+                        Exitoso = false,
+                        Mensaje =
+                            "Ya existe un vehículo con el mismo número de serie."
+                    };
+                }
 
 
                 // =========================================================

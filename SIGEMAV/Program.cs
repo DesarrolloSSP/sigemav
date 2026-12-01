@@ -5,7 +5,7 @@ using QuestPDF.Drawing;
 using QuestPDF.Infrastructure;
 using SIGEMAV.Models.Data;
 using SIGEMAV.Services.Implementations.Financieros;
-
+using SIGEMAV.Services.Implementations.Maquinaria;
 using SIGEMAV.Services.Implementations.SIA;
 using SIGEMAV.Services.Interfaces.Financieros;
 using SIGEMAV.Services.Interfaces.Maquinaria;
@@ -58,8 +58,8 @@ builder.WebHost.ConfigureKestrel(options =>
 
 builder.Services.AddHttpContextAccessor();
 
-//builder.Services.AddScoped<IMaquinariaService, MaquinariaService>();
-//builder.Services.AddScoped<MaquinariaService>();
+builder.Services.AddScoped<IMaquinariaService, MaquinariaService>();
+builder.Services.AddScoped<MaquinariaService>();
 builder.Services.AddScoped<IDispService, DispService>();
 builder.Services.AddScoped<IObjetoGastoCatalogoService, ObjetoGastoCatalogoService>();
 builder.Services.AddScoped<IClaveAdministrativaService, ClaveAdministrativaService>();
