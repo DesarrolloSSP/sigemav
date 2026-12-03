@@ -295,6 +295,7 @@ namespace SIGEMAV.Services.Implementations.Financieros
             //}
 
             await _context.SaveChangesAsync();
+
         }
 
         public async Task Activar(int id)

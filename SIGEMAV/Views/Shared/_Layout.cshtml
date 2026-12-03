@@ -1,10 +1,12 @@
 ﻿@using System.Security.Claims
 
 @{
-    var roles = User.Claims
-     .Where(x => x.Type == ClaimTypes.Role)
-     .Select(x => x.Value.Trim())
-     .ToList();
+   
+var roles = User.Claims
+    .Where(x => x.Type == ClaimTypes.Role)
+    .Select(x => x.Value.Trim())
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToList();
 
     bool esSysadmin = roles.Any(x =>
      x.Equals("Sysadmin", StringComparison.OrdinalIgnoreCase));

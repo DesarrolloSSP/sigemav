@@ -30,7 +30,7 @@ namespace SIGEMAV.Models.ViewModels.Financieros.Disponibilidad
 
 
         [Required(ErrorMessage = "Capture el importe")]
-        [Range(0.01, 20000000, ErrorMessage = "El importe no puede exceder 20 millones")]
+        [Range(0.01, 40000000, ErrorMessage = "El importe no puede exceder 40 millones")]
         [Display(Name = "Importe")]
         public decimal? Importe { get; set; }
 

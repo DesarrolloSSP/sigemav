@@ -362,7 +362,7 @@ namespace SIGEMAV.Areas.Admin.Controllers
 
 
             
-            return RedirectToAction("Index", "DispPresupuestal", new { area = "Admin" });
+            return RedirectToAction("Index", "DispPresupuestal", new { area = "AdminFinancieros" });
         }
 
 
