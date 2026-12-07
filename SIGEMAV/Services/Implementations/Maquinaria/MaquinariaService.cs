@@ -95,25 +95,59 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
             _env = env;
         }
 
+        //================= PERMISOS =====================
+        //administrador de maquinaria
+        private static readonly Guid RolAdminMaquinariaId = Guid.Parse("C940089B-CD2D-4324-82B4-BEA27C9BB917");
+
+
         public async Task<PaginacionViewModel<UnidadVehicularViewModel>> ObtenerVehiculos(
-     int pagina = 1,
-     int registrosPorPagina = 10,
-     string? busqueda = null,
-     int? marcaId = null,
-     int? modeloId = null,
-     int? anioDesde = null,
-     int? anioHasta = null,
-     int? areaId = null,
-     int? municipioId = null)
+         int pagina = 1,
+         int registrosPorPagina = 10,
+         string? busqueda = null,
+         int? marcaId = null,
+         int? modeloId = null,
+         int? anioDesde = null,
+         int? anioHasta = null,
+         int? areaId = null,
+         int? municipioId = null)
         {
+            var usuarioGuid = Guid.TryParse(
+                _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+                out var guid)
+                ? guid
+                : (Guid?)null;
+
+            var contexto = await ObtenerContextoPermisosUsuarioAsync(usuarioGuid);
+
             var query = _context.UnidadVehiculars
                 .AsNoTracking()
                 .Where(x => x.Activo);
 
             //=====================================
+            // SEGURIDAD POR ROL / ÁREA
+            //=====================================
+            if (!contexto.EsUsuarioDeMaquinaria)
+            {
+                if (contexto.AreaIds.Any())
+                {
+                    // Si envían un areaId que no pertenece a sus áreas permitidas, se fuerza a su área principal
+                    if (areaId.HasValue && !contexto.AreaIds.Contains(areaId.Value))
+                    {
+                        areaId = contexto.AreaIds.First();
+                    }
+
+                    query = query.Where(x => contexto.AreaIds.Contains((int)x.AreaId));
+                }
+                else
+                {
+                    // Sin permisos activos ni áreas asignadas
+                    query = query.Where(x => false);
+                }
+            }
+
+            //=====================================
             // BÚSQUEDA GENERAL
             //=====================================
-
             if (!string.IsNullOrWhiteSpace(busqueda))
             {
                 busqueda = busqueda.Trim();
@@ -129,7 +163,6 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
             //=====================================
             // FILTROS
             //=====================================
-
             if (marcaId.HasValue)
             {
                 query = query.Where(x =>
@@ -169,104 +202,49 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
             //=====================================
             // TOTAL
             //=====================================
-
             var totalRegistros =
                 await query.CountAsync();
 
             //=====================================
             // REGISTROS
             //=====================================
-
             var registros = await query
-
                 .OrderBy(x => x.UnidadVehicularId)
-
                 .Skip((pagina - 1) * registrosPorPagina)
-
                 .Take(registrosPorPagina)
-
                 .Select(x => new UnidadVehicularViewModel
                 {
-                    IdUnidadVehicular =
-                        x.UnidadVehicularId,
-
-                    NumeroSerie =
-                        x.NumeroSerie,
-
-                    NumeroEconomico =
-                        x.NumeroEconomico,
-
-                    PlacaActual =
-                        x.PlacaActual,
-
-                    MarcaNombre =
-                        x.Marca.MarcaNombre,
-
-                    ModeloNombre =
-                        x.Modelo.ModeloNombre,
-
-                    AnioNombre =
-                        x.Anio.AnioDescripcion,
-
-                    ColorNombre =
-                        x.Color.ColorNombre,
-
-                    MunicipioNombre =
-                        x.Municipio.Nombre,
-
-                    AreaNombre =
-                        x.Area.AreaNombre,
-
-                    CilindroNombre =
-                        x.Cilindro.CilindroNombre,
-
-                    TransmisionNombre =
-                        x.Transmision.TransmisionNombre,
-
-                    IdMarca =
-                        x.MarcaId,
-
-                    IdModelo =
-                        x.ModeloId,
-
-                    IdAnio =
-                        x.AnioId,
-
-                    IdColor =
-                        x.ColorId,
-
-                    IdMunicipio =
-                        x.MunicipioId,
-
-                    IdArea =
-                        x.AreaId,
-
-                    IdCilindro =
-                        x.CilindroId,
-
-                    IdTransmision =
-                        x.TransmisionId,
-
-                    Activo =
-                        x.Activo
+                    IdUnidadVehicular = x.UnidadVehicularId,
+                    NumeroSerie = x.NumeroSerie,
+                    NumeroEconomico = x.NumeroEconomico,
+                    PlacaActual = x.PlacaActual,
+                    MarcaNombre = x.Marca.MarcaNombre,
+                    ModeloNombre = x.Modelo.ModeloNombre,
+                    AnioNombre = x.Anio.AnioDescripcion,
+                    ColorNombre = x.Color.ColorNombre,
+                    MunicipioNombre = x.Municipio.Nombre,
+                    AreaNombre = x.Area.AreaNombre,
+                    CilindroNombre = x.Cilindro.CilindroNombre,
+                    TransmisionNombre = x.Transmision.TransmisionNombre,
+                    IdMarca = x.MarcaId,
+                    IdModelo = x.ModeloId,
+                    IdAnio = x.AnioId,
+                    IdColor = x.ColorId,
+                    IdMunicipio = x.MunicipioId,
+                    IdArea = x.AreaId,
+                    IdCilindro = x.CilindroId,
+                    IdTransmision = x.TransmisionId,
+                    Activo = x.Activo
                 })
-
                 .ToListAsync();
 
             return new PaginacionViewModel<UnidadVehicularViewModel>
             {
                 Registros = registros,
-
                 PaginaActual = pagina,
-
                 RegistrosPorPagina = registrosPorPagina,
-
                 TotalRegistros = totalRegistros,
-
-                TotalPaginas =
-                    (int)Math.Ceiling(
-                        totalRegistros /
-                        (double)registrosPorPagina)
+                TotalPaginas = (int)Math.Ceiling(totalRegistros / (double)registrosPorPagina)
             };
         }
 
@@ -386,77 +364,89 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
             try
             {
                 // =========================================================
+                // CONTEXTO DE SEGURIDAD POR ROL / ÁREA
+                // =========================================================
+                var usuarioGuid = Guid.TryParse(
+                    _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+                    out var guid)
+                    ? guid
+                    : (Guid?)null;
+
+                var contexto = await ObtenerContextoPermisosUsuarioAsync(usuarioGuid);
+
+                if (!contexto.EsUsuarioDeMaquinaria)
+                {
+                    if (!contexto.AreaIds.Any())
+                    {
+                        return new ResultadoOperacionDto
+                        {
+                            Exitoso = false,
+                            Mensaje = "No cuenta con áreas operativas activas asignadas para registrar unidades."
+                        };
+                    }
+
+                    // Si no envía área o envía un área no autorizada, se fuerza a su área permitida
+                    if (dto.AreaId <= 0 || !contexto.AreaIds.Contains(dto.AreaId))
+                    {
+                        dto.AreaId = contexto.AreaIds.First();
+                    }
+                }
+                else if (dto.AreaId <= 0)
+                {
+                    return new ResultadoOperacionDto
+                    {
+                        Exitoso = false,
+                        Mensaje = "Debe seleccionar un área válida para la unidad vehicular."
+                    };
+                }
+
+                // =========================================================
                 // NORMALIZACIÓN
                 // =========================================================
-
-                dto.NumeroSerie =
-                    dto.NumeroSerie?.Trim();
-
-                dto.PlacaActual =
-                    dto.PlacaActual?.Trim().ToUpper();
-
-                dto.NumeroEconomico =
-                    dto.NumeroEconomico?.Trim();
-
+                dto.NumeroSerie = dto.NumeroSerie?.Trim();
+                dto.PlacaActual = dto.PlacaActual?.Trim().ToUpper();
+                dto.NumeroEconomico = dto.NumeroEconomico?.Trim();
 
                 // =========================================================
                 // NÚMERO DE SERIE
                 // Siempre debe ser único
                 // =========================================================
-
-                var existeNumeroSerie =
-                    await _context.UnidadVehiculars
-                        .AnyAsync(x =>
-                            x.NumeroSerie == dto.NumeroSerie);
+                var existeNumeroSerie = await _context.UnidadVehiculars
+                    .AnyAsync(x => x.NumeroSerie == dto.NumeroSerie);
 
                 if (existeNumeroSerie)
                 {
                     return new ResultadoOperacionDto
                     {
                         Exitoso = false,
-                        Mensaje =
-                            "Ya existe un vehículo con el mismo número de serie."
+                        Mensaje = "Ya existe un vehículo con el mismo número de serie."
                     };
                 }
 
-
                 // =========================================================
                 // PLACA
-                //
-                // "SIN PLACA" significa que todavía no tiene placa asignada.
-                // Por lo tanto, SIN PLACA puede repetirse.
-                // Cualquier placa real debe ser única.
+                // "SIN PLACA" puede repetirse; cualquier otra debe ser única
                 // =========================================================
-
                 if (dto.PlacaActual != "SIN PLACA")
                 {
                     var existePlaca = await _context.UnidadVehiculars
-                            .AnyAsync(x =>
-                                x.PlacaActual == dto.PlacaActual);
+                        .AnyAsync(x => x.PlacaActual == dto.PlacaActual);
 
                     if (existePlaca)
                     {
                         return new ResultadoOperacionDto
                         {
                             Exitoso = false,
-                            Mensaje =
-                                "Ya existe un vehículo con la misma placa."
+                            Mensaje = "Ya existe un vehículo con la misma placa."
                         };
                     }
                 }
-
-
-                // =========================================================
-                // NÚMERO ECONÓMICO
-                // Actualmente NO se valida unicidad.
-                // =========================================================
 
                 var entidad = new UnidadVehicular
                 {
                     NumeroSerie = dto.NumeroSerie,
                     PlacaActual = dto.PlacaActual,
                     NumeroEconomico = dto.NumeroEconomico,
-
                     MarcaId = dto.MarcaId,
                     ModeloId = dto.ModeloId,
                     AnioId = dto.AnioId,
@@ -465,252 +455,230 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                     AreaId = dto.AreaId,
                     TransmisionId = dto.TransmisionId,
                     CilindroId = dto.CilindroId,
-
                     Activo = true,
-
                     FechaCreacion = DateTime.Now
                 };
 
                 _context.UnidadVehiculars.Add(entidad);
-
                 await _context.SaveChangesAsync();
 
                 return new ResultadoOperacionDto
                 {
                     Exitoso = true,
-                    Mensaje =
-                        "Vehículo registrado correctamente."
+                    Mensaje = "Vehículo registrado correctamente."
                 };
             }
-            catch
+            catch (Exception ex)
             {
+                var mensaje = ex.Message ?? string.Empty;
+                if (mensaje.StartsWith("WARNING|", StringComparison.OrdinalIgnoreCase))
+                {
+                    mensaje = mensaje["WARNING|".Length..].Trim();
+                }
+
                 return new ResultadoOperacionDto
                 {
                     Exitoso = false,
-                    Mensaje =
-                        "Ocurrió un error al registrar el vehículo."
+                    Mensaje = string.IsNullOrWhiteSpace(mensaje)
+                        ? "Ocurrió un error al registrar el vehículo."
+                        : $"Ocurrió un error al registrar el vehículo: {mensaje}"
                 };
             }
         }
 
 
 
-        public async Task<UnidadVehicularCreateViewModel> ObtenerVehiculoEditar(int id)
+        public async Task<UnidadVehicularCreateViewModel?> ObtenerVehiculoEditar(int id)
         {
-#pragma warning disable CS8603 // Posible tipo de valor devuelto de referencia nulo
-            return await _context.UnidadVehiculars
+            var usuarioGuid = Guid.TryParse(
+                _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+                out var guid)
+                ? guid
+                : (Guid?)null;
+
+            var contexto = await ObtenerContextoPermisosUsuarioAsync(usuarioGuid);
+
+            var vehiculo = await _context.UnidadVehiculars
                 .AsNoTracking()
-                .Where(x => x.UnidadVehicularId == id)
+                .Where(x => x.UnidadVehicularId == id && x.Activo)
                 .Select(x => new UnidadVehicularCreateViewModel
                 {
                     IdUnidadVehicular = x.UnidadVehicularId,
-
                     NumeroSerie = x.NumeroSerie,
-
                     PlacaActual = x.PlacaActual,
-
                     NumeroEconomico = x.NumeroEconomico,
-
                     IdMarca = x.MarcaId,
-
                     IdModelo = x.ModeloId,
-
                     IdAnio = x.AnioId,
-
                     IdColor = x.ColorId,
-
                     IdMunicipio = x.MunicipioId,
-
                     IdArea = x.AreaId,
-
                     IdTransmision = x.TransmisionId,
-
                     IdCilindro = x.CilindroId
                 })
                 .FirstOrDefaultAsync();
-#pragma warning restore CS8603 // Posible tipo de valor devuelto de referencia nulo
+
+            if (vehiculo == null)
+            {
+                return null;
+            }
+
+            // Candado de área: si no es usuario de maquinaria, solo puede editar vehículos de sus áreas
+            if (!contexto.EsUsuarioDeMaquinaria)
+            {
+                if (!contexto.AreaIds.Any() || !vehiculo.IdArea.HasValue || !contexto.AreaIds.Contains(vehiculo.IdArea.Value))
+                {
+                    throw new Exception("WARNING|No tiene permisos para editar vehículos de esta área.");
+                }
+            }
+
+            return vehiculo;
         }
 
 
 
 
 
-        public async Task<ResultadoOperacionDto> EditarVehiculo(
-     UnidadVehicularEditDto dto)
+        public async Task<ResultadoOperacionDto> EditarVehiculo(UnidadVehicularEditDto dto)
         {
             try
             {
                 // =========================================================
+                // CONTEXTO DE SEGURIDAD POR ROL / ÁREA
+                // =========================================================
+                var usuarioGuid = Guid.TryParse(
+                    _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+                    out var guid)
+                    ? guid
+                    : (Guid?)null;
+
+                var contexto = await ObtenerContextoPermisosUsuarioAsync(usuarioGuid);
+
+                // =========================================================
                 // BUSCAR VEHÍCULO
                 // =========================================================
-
-                var vehiculo =
-                    await _context.UnidadVehiculars
-                        .FirstOrDefaultAsync(x =>
-                            x.UnidadVehicularId ==
-                            dto.IdUnidadVehicular);
+                var vehiculo = await _context.UnidadVehiculars
+                    .FirstOrDefaultAsync(x => x.UnidadVehicularId == dto.IdUnidadVehicular && x.Activo);
 
                 if (vehiculo == null)
                 {
                     return new ResultadoOperacionDto
                     {
                         Exitoso = false,
-                        Mensaje =
-                            "Vehículo no encontrado."
+                        Mensaje = "Vehículo no encontrado."
                     };
                 }
 
+                // Candado sobre el área actual del vehículo
+                if (!contexto.EsUsuarioDeMaquinaria)
+                {
+                    if (!contexto.AreaIds.Any() || !contexto.AreaIds.Contains((int)vehiculo.AreaId))
+                    {
+                        return new ResultadoOperacionDto
+                        {
+                            Exitoso = false,
+                            Mensaje = "WARNING|No tiene permisos para editar vehículos de esta área."
+                        };
+                    }
+
+                    // Si intenta asignar o enviar un área distinta a sus áreas autorizadas, se fuerza a su área válida
+                    if (dto.IdArea <= 0 || !contexto.AreaIds.Contains(dto.IdArea))
+                    {
+                        dto.IdArea = contexto.AreaIds.Contains((int)vehiculo.AreaId)
+                            ? (int)vehiculo.AreaId
+                            : contexto.AreaIds.First();
+                    }
+                }
+                else if (dto.IdArea <= 0)
+                {
+                    return new ResultadoOperacionDto
+                    {
+                        Exitoso = false,
+                        Mensaje = "Debe seleccionar un área válida para el vehículo."
+                    };
+                }
 
                 // =========================================================
                 // NORMALIZACIÓN
                 // =========================================================
-
-                dto.NumeroSerie =
-                    dto.NumeroSerie?.Trim().ToUpper();
-
-                dto.PlacaActual =
-                    dto.PlacaActual?.Trim().ToUpper();
-
-                dto.NumeroEconomico =
-                    dto.NumeroEconomico?.Trim();
-
+                dto.NumeroSerie = dto.NumeroSerie?.Trim().ToUpper();
+                dto.PlacaActual = dto.PlacaActual?.Trim().ToUpper();
+                dto.NumeroEconomico = dto.NumeroEconomico?.Trim();
 
                 // =========================================================
-                // NÚMERO DE SERIE
-                //
-                // Siempre debe ser único.
-                // Se excluye el vehículo que estamos editando.
+                // NÚMERO DE SERIE (ÚNICO)
                 // =========================================================
-
-                var serieDuplicada =
-                    await _context.UnidadVehiculars
-                        .AnyAsync(x =>
-                            x.NumeroSerie ==
-                                dto.NumeroSerie
-                            &&
-                            x.UnidadVehicularId !=
-                                dto.IdUnidadVehicular);
+                var serieDuplicada = await _context.UnidadVehiculars
+                    .AnyAsync(x => x.NumeroSerie == dto.NumeroSerie
+                                && x.UnidadVehicularId != dto.IdUnidadVehicular);
 
                 if (serieDuplicada)
                 {
                     return new ResultadoOperacionDto
                     {
                         Exitoso = false,
-                        Mensaje =
-                            "Ya existe un vehículo con el mismo número de serie."
+                        Mensaje = "Ya existe un vehículo con el mismo número de serie."
                     };
                 }
 
-
                 // =========================================================
-                // PLACA
-                //
-                // ALTA puede repetirse.
-                // Cualquier placa real debe ser única.
+                // PLACA ("ALTA" puede repetirse; cualquier otra debe ser única)
                 // =========================================================
-
                 if (dto.PlacaActual != "ALTA")
                 {
-                    var placaDuplicada =
-                        await _context.UnidadVehiculars
-                            .AnyAsync(x =>
-                                x.PlacaActual ==
-                                    dto.PlacaActual
-                                &&
-                                x.UnidadVehicularId !=
-                                    dto.IdUnidadVehicular);
+                    var placaDuplicada = await _context.UnidadVehiculars
+                        .AnyAsync(x => x.PlacaActual == dto.PlacaActual
+                                    && x.UnidadVehicularId != dto.IdUnidadVehicular);
 
                     if (placaDuplicada)
                     {
                         return new ResultadoOperacionDto
                         {
                             Exitoso = false,
-                            Mensaje =
-                                "Ya existe un vehículo con la misma placa."
+                            Mensaje = "Ya existe un vehículo con la misma placa."
                         };
                     }
                 }
 
-
                 // =========================================================
-                // NÚMERO ECONÓMICO
-                //
-                // Actualmente no se aplica restricción de unicidad.
+                // ACTUALIZAR CAMPOS
                 // =========================================================
-
-                var economicoDuplicado =
-                    await _context.UnidadVehiculars
-                        .AnyAsync(x =>
-                            x.NumeroEconomico ==
-                                dto.NumeroEconomico
-                            &&
-                            x.UnidadVehicularId !=
-                                dto.IdUnidadVehicular);
-
-                // Actualmente NO se utiliza.
-                // Se conserva la validación por si posteriormente
-                // se decide hacer único el número económico.
-
-
-                // =========================================================
-                // ACTUALIZAR ENTIDAD
-                // =========================================================
-
-                vehiculo.NumeroSerie =
-                    dto.NumeroSerie;
-
-                vehiculo.PlacaActual =
-                    dto.PlacaActual;
-
-                vehiculo.NumeroEconomico =
-                    dto.NumeroEconomico;
-
-                vehiculo.MarcaId =
-                    dto.IdMarca;
-
-                vehiculo.ModeloId =
-                    dto.IdModelo;
-
-                vehiculo.AnioId =
-                    dto.IdAnio;
-
-                vehiculo.ColorId =
-                    dto.IdColor;
-
-                vehiculo.MunicipioId =
-                    dto.IdMunicipio;
-
-                vehiculo.AreaId =
-                    dto.IdArea;
-
-                vehiculo.TransmisionId =
-                    dto.IdTransmision;
-
-                vehiculo.CilindroId =
-                    dto.IdCilindro;
-
-
-                // =========================================================
-                // GUARDAR
-                // =========================================================
+                vehiculo.NumeroSerie = dto.NumeroSerie;
+                vehiculo.PlacaActual = dto.PlacaActual;
+                vehiculo.NumeroEconomico = dto.NumeroEconomico;
+                vehiculo.MarcaId = dto.IdMarca;
+                vehiculo.ModeloId = dto.IdModelo;
+                vehiculo.AnioId = dto.IdAnio;
+                vehiculo.ColorId = dto.IdColor;
+                vehiculo.MunicipioId = dto.IdMunicipio;
+                vehiculo.AreaId = dto.IdArea;
+                vehiculo.TransmisionId = dto.IdTransmision;
+                vehiculo.CilindroId = dto.IdCilindro;
 
                 await _context.SaveChangesAsync();
-
 
                 return new ResultadoOperacionDto
                 {
                     Exitoso = true,
-                    Mensaje =
-                        "Vehículo actualizado correctamente."
+                    Mensaje = "Vehículo actualizado correctamente."
                 };
             }
-            catch
+            catch (Exception ex)
             {
+                var msg = ex.Message ?? string.Empty;
+                if (msg.StartsWith("WARNING|", StringComparison.OrdinalIgnoreCase))
+                {
+                    return new ResultadoOperacionDto
+                    {
+                        Exitoso = false,
+                        Mensaje = msg
+                    };
+                }
+
                 return new ResultadoOperacionDto
                 {
                     Exitoso = false,
-                    Mensaje =
-                        "Ocurrió un error al actualizar el vehículo."
+                    Mensaje = "Ocurrió un error al actualizar el vehículo."
                 };
             }
         }
@@ -877,62 +845,78 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
 
         public async Task<List<SelectListItem>> ObtenerAreas()
         {
+            var usuarioGuid = Guid.TryParse(_httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value,out var guid)? guid: (Guid?)null;
+            var contexto = await ObtenerContextoPermisosUsuarioAsync(usuarioGuid);
+            var query = _context.Areas
+                .AsNoTracking()
+                .Where(x => x.Activo);
 
-            //////////////////////////////////////////////// ESTO ES PARA EL CHIPOTE
-            var usuarioGuid = Guid.TryParse(_httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var guid) ? guid : (Guid?)null;
-
-            if (usuarioGuid.ToString() == "0bf13a21-fe5a-45f9-a584-1f6d338e1995")
+            if (!contexto.EsUsuarioDeMaquinaria)
             {
-                return await _context.Areas
-              .AsNoTracking()
-              .Where(x => x.Activo && x.AreaId == 22)
-              .OrderBy(x => x.AreaNombre)
-              .Select(x => new SelectListItem
-              {
-                  Value = x.AreaId.ToString(),
-                  Text = x.AreaNombre
-              })
-              .ToListAsync();
+                if (contexto.AreaIds.Any())
+                {
+                    query = query.Where(x => contexto.AreaIds.Contains(x.AreaId));
+                }
+                else
+                {
+                    query = query.Where(x => false);
+                }
             }
 
-            //////////////////////////////////////////////// ESTO ES PARA EL CHIPOTE el siguiente CODIGO DEBE ESTAR SOLO EN ESTE MÉTODO
-            else
-            {
-                return await _context.Areas
-             .AsNoTracking()
-             .Where(x => x.Activo)
-             .OrderBy(x => x.AreaNombre)
-             .Select(x => new SelectListItem
-             {
-                 Value = x.AreaId.ToString(),
-                 Text = x.AreaNombre
-             })
-             .ToListAsync();
-            }
-
-
+            return await query
+                .OrderBy(x => x.AreaNombre)
+                .Select(x => new SelectListItem
+                {
+                    Value = x.AreaId.ToString(),
+                    Text = x.AreaNombre
+                })
+                .ToListAsync();
         }
 
 
 
         //public async Task<PaginacionViewModel<SolicitudMantenimientoViewModel>> ObtenerSolicitudesMantenimiento(int pagina = 1, int registrosPorPagina = 10)
-        public async Task<PaginacionViewModel<SolicitudMantenimientoViewModel>> ObtenerSolicitudesMantenimiento(SolicitudMantenimientoFiltroViewModel filtro, int pagina = 1, int registrosPorPagina = 10)
+        public async Task<PaginacionViewModel<SolicitudMantenimientoViewModel>> ObtenerSolicitudesMantenimiento(
+     SolicitudMantenimientoFiltroViewModel filtro,
+     int pagina = 1,
+     int registrosPorPagina = 10)
         {
+            filtro ??= new SolicitudMantenimientoFiltroViewModel();
+
+            var usuarioGuid = Guid.TryParse(
+                _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+                out var guid)
+                ? guid
+                : (Guid?)null;
+
+            var contextoUsuario = await ObtenerContextoPermisosUsuarioAsync(usuarioGuid);
+
+            if (usuarioGuid.HasValue)
+            {
+                filtro.EsUsuarioDeMaquinaria = contextoUsuario.EsUsuarioDeMaquinaria;
+                filtro.EsUsuarioDeAreaOperativa = contextoUsuario.EsUsuarioDeAreaOperativa;
+            }
 
             var query = _context.SolicitudMantenimientos
-                .AsNoTracking();
+                .AsNoTracking()
+                .Where(x => x.Activo);
 
+            // Restricción por áreas permitidas si el usuario tiene permisos acotados a áreas operativas
+            if (contextoUsuario.UsuarioId.HasValue
+                && contextoUsuario.EsUsuarioDeAreaOperativa
+                && contextoUsuario.AreaIds.Any())
+            {
+                query = query.Where(x => contextoUsuario.AreaIds.Contains(x.AreaSolicitanteId));
+            }
 
             if (!string.IsNullOrWhiteSpace(filtro.Folio))
             {
-                query = query.Where(x =>
-                    x.Folio.Contains(filtro.Folio));
+                query = query.Where(x => x.Folio.Contains(filtro.Folio));
             }
 
             if (!string.IsNullOrWhiteSpace(filtro.NumeroOficio))
             {
-                query = query.Where(x =>
-                    x.NumeroOficio.Contains(filtro.NumeroOficio));
+                query = query.Where(x => x.NumeroOficio.Contains(filtro.NumeroOficio));
             }
 
             if (!string.IsNullOrWhiteSpace(filtro.Unidad))
@@ -940,101 +924,61 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 string unidad = filtro.Unidad.Trim();
 
                 query = query.Where(x =>
-
                     x.UnidadVehicular.NumeroEconomico.Contains(unidad)
-
-                    ||
-
-                    x.UnidadVehicular.NumeroSerie.Contains(unidad)
-
-                    ||
-
-                    x.UnidadVehicular.PlacaActual.Contains(unidad)
-
-                    ||
-
-                    x.UnidadVehicular.Marca.MarcaNombre.Contains(unidad)
-
-                    ||
-
-                    x.UnidadVehicular.Modelo.ModeloNombre.Contains(unidad)
+                    || x.UnidadVehicular.NumeroSerie.Contains(unidad)
+                    || x.UnidadVehicular.PlacaActual.Contains(unidad)
+                    || x.UnidadVehicular.Marca.MarcaNombre.Contains(unidad)
+                    || x.UnidadVehicular.Modelo.ModeloNombre.Contains(unidad)
                 );
             }
 
             if (filtro.AreaSolicitanteId.HasValue)
             {
-                query = query.Where(x =>
-                    x.AreaSolicitanteId ==
-                    filtro.AreaSolicitanteId.Value);
+                // Evita que un usuario de área operativa amplíe el filtro a otra área vía query string
+                if (!contextoUsuario.EsUsuarioDeAreaOperativa
+                    || !contextoUsuario.AreaIds.Any()
+                    || contextoUsuario.AreaIds.Contains(filtro.AreaSolicitanteId.Value))
+                {
+                    query = query.Where(x => x.AreaSolicitanteId == filtro.AreaSolicitanteId.Value);
+                }
             }
 
             if (filtro.EstatusSolicitudMantenimientoId.HasValue)
             {
-                query = query.Where(x =>
-                    x.EstatusSolicitudMantenimientoId ==
-                    filtro.EstatusSolicitudMantenimientoId.Value);
+                query = query.Where(x => x.EstatusSolicitudMantenimientoId == filtro.EstatusSolicitudMantenimientoId.Value);
             }
 
             if (filtro.TipoMantenimientoId.HasValue)
             {
-                query = query.Where(x =>
-                    x.TipoMantenimientoId ==
-                    filtro.TipoMantenimientoId.Value);
+                query = query.Where(x => x.TipoMantenimientoId == filtro.TipoMantenimientoId.Value);
             }
-
-            //DateOnly fechaInicio = filtro.FechaInicio ?? DateOnly.MinValue;
-
 
             if (filtro.FechaInicio.HasValue)
             {
                 var fechaInicio = filtro.FechaInicio.Value.ToDateTime(TimeOnly.MinValue);
-
-                query = query.Where(x =>
-                    x.FechaSolicitud >= fechaInicio);
+                query = query.Where(x => x.FechaSolicitud >= fechaInicio);
             }
 
             if (filtro.FechaFin.HasValue)
             {
                 var fechaFin = filtro.FechaFin.Value.ToDateTime(TimeOnly.MaxValue);
-
-                query = query.Where(x =>
-                    x.FechaSolicitud <= fechaFin);
+                query = query.Where(x => x.FechaSolicitud <= fechaFin);
             }
-
-
-
 
             var totalRegistros = await query.CountAsync();
 
-
-
-
             var kpi = new SolicitudMantenimientoKpiViewModel
             {
-                TotalSolicitudes = await query.CountAsync(),
-
-                PendientesDSP = await query.CountAsync(x =>
-                    x.EstatusSolicitudMantenimientoId == 2),
-
-                EnRevision = await query.CountAsync(x =>
-                    x.EstatusSolicitudMantenimientoId == 4),
-
-                Autorizadas = await query.CountAsync(x =>
-                    x.EstatusSolicitudMantenimientoId == 5),
-
-                EnMantenimiento = await query.CountAsync(x =>
-                    x.EstatusSolicitudMantenimientoId == 7),
-
-                Finalizadas = await query.CountAsync(x =>
-                    x.EstatusSolicitudMantenimientoId == 8),
-
-                // Se proyecta el cálculo del IVA sobre la suma total directamente en la base de datos
+                TotalSolicitudes = totalRegistros,
+                PendientesDSP = await query.CountAsync(x => x.EstatusSolicitudMantenimientoId == 2),
+                EnRevision = await query.CountAsync(x => x.EstatusSolicitudMantenimientoId == 4),
+                Autorizadas = await query.CountAsync(x => x.EstatusSolicitudMantenimientoId == 5),
+                EnMantenimiento = await query.CountAsync(x => x.EstatusSolicitudMantenimientoId == 7),
+                Finalizadas = await query.CountAsync(x => x.EstatusSolicitudMantenimientoId == 8),
                 ImporteCotizado = (await query
-                 .Where(x => x.ImporteCotizacion.HasValue)
-                 .SumAsync(x => x.ImporteCotizacion) ?? 0m) * 1.16m
+                    .Where(x => x.ImporteCotizacion.HasValue)
+                    .SumAsync(x => x.ImporteCotizacion) ?? 0m) * 1.16m
             };
-
-
 
             var registros = await query
                 .OrderByDescending(x => x.SolicitudMantenimientoId)
@@ -1043,9 +987,7 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 .Select(x => new SolicitudMantenimientoViewModel
                 {
                     SolicitudMantenimientoId = x.SolicitudMantenimientoId,
-
                     Folio = x.Folio,
-
                     NumeroOficio = x.NumeroOficio,
                     FechaSolicitud = x.FechaSolicitud,
                     AreaSolicitante = x.AreaSolicitante.AreaNombre,
@@ -1061,21 +1003,25 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                     ColorEstatus = x.EstatusSolicitudMantenimiento.Color,
                     TotalConceptos = x.SolicitudMantenimientoDetalles.Count(),
                     EstatusSolicitudMantenimientoId = x.EstatusSolicitudMantenimientoId,
-
                     Activo = x.Activo
                 })
                 .ToListAsync();
 
-
-
-
-            //---------------------------------------------------------
+            // ---------------------------------------------------------
             // CARGAR FILTROS
-            //---------------------------------------------------------
-
-            filtro.Areas = await _context.Areas
+            // ---------------------------------------------------------
+            var areasQuery = _context.Areas
                 .AsNoTracking()
-                .Where(x => x.Activo)
+                .Where(x => x.Activo);
+
+            if (contextoUsuario.UsuarioId.HasValue
+                && contextoUsuario.EsUsuarioDeAreaOperativa
+                && contextoUsuario.AreaIds.Any())
+            {
+                areasQuery = areasQuery.Where(x => contextoUsuario.AreaIds.Contains(x.AreaId));
+            }
+
+            filtro.Areas = await areasQuery
                 .OrderBy(x => x.AreaNombre)
                 .Select(x => new SelectListItem
                 {
@@ -1116,45 +1062,76 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 })
                 .ToListAsync();
 
-
-
-
             return new PaginacionViewModel<SolicitudMantenimientoViewModel>
             {
                 Registros = registros,
-
                 PaginaActual = pagina,
-
                 RegistrosPorPagina = registrosPorPagina,
-
                 TotalRegistros = totalRegistros,
-
                 TotalConceptos = registros.Sum(r => r.TotalConceptos),
-
                 TotalPaginas = (int)Math.Ceiling(totalRegistros / (double)registrosPorPagina),
-
                 Filtro = filtro,
-
                 Kpi = kpi
-
             };
-
-
         }
 
 
 
 
+        //public async Task<List<SelectListItem>> ObtenerAreasSelectList(int? seleccionado)
+        //{
+
+        //    var usuarioGuid = Guid.TryParse(_httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var guid) ? guid : (Guid?)null;
+
+        //    return await _context.Areas
+        //        .Where(x => x.Activo)
+        //        .OrderBy(x => x.AreaNombre)
+        //        .Select(x => new SelectListItem
+        //        {
+        //            Value = x.AreaId.ToString(),
+        //            Text = x.AreaNombre,
+        //            Selected = seleccionado.HasValue &&
+        //                       x.AreaId == seleccionado.Value
+        //        })
+        //        .ToListAsync();
+
+        //}
+
+
+
+
+        
         public async Task<List<SelectListItem>> ObtenerAreasSelectList(int? seleccionado)
         {
+            var usuarioGuid = Guid.TryParse(
+                _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+                out var guid)
+                ? guid
+                : (Guid?)null;
 
-            var usuarioGuid = Guid.TryParse(_httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var guid) ? guid : (Guid?)null;
+            var contexto = await ObtenerContextoPermisosUsuarioAsync(usuarioGuid);
 
-            // ES CHIPOTE ??   SI SE LOGUE ASIGNARLE EL ÁREA OM 
-            if (usuarioGuid.HasValue && usuarioGuid.ToString() == "0bf13a21-fe5a-45f9-a584-1f6d338e1995")
+            bool esAdminMaquinaria = contexto.RoleIds.Contains(RolAdminMaquinariaId);
+
+            var query = _context.Areas
+                .AsNoTracking()
+                .Where(x => x.Activo);
+
+            // Si NO tiene el rol admin de maquinaria, se restringe a las áreas vinculadas en PermisoUsuario -> SubArea -> Area
+            if (!esAdminMaquinaria)
             {
-                return await _context.Areas
-                .Where(x => x.Activo && x.AreaId == 22)
+                if (contexto.AreaIds.Any())
+                {
+                    query = query.Where(x => contexto.AreaIds.Contains(x.AreaId));
+                }
+                else
+                {
+                    // Sin permisos activos ni áreas asignadas: no expone áreas de otras dependencias
+                    query = query.Where(x => false);
+                }
+            }
+
+            return await query
                 .OrderBy(x => x.AreaNombre)
                 .Select(x => new SelectListItem
                 {
@@ -1163,29 +1140,10 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                     Selected = seleccionado.HasValue && x.AreaId == seleccionado.Value
                 })
                 .ToListAsync();
-            }
-            else
-            {
-
-
-
-
-
-                //////////////////////////////////ESTA SECCION DEBE ESTAR FUERA DEL IF UNICAMENTE.
-                return await _context.Areas
-                .Where(x => x.Activo)
-                .OrderBy(x => x.AreaNombre)
-                .Select(x => new SelectListItem
-                {
-                    Value = x.AreaId.ToString(),
-                    Text = x.AreaNombre,
-                    Selected = seleccionado.HasValue &&
-                               x.AreaId == seleccionado.Value
-                })
-                .ToListAsync();
-            }
-
         }
+
+
+
 
 
 
@@ -2344,9 +2302,12 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
         }
 
 
-
-
-
+        
+    
+              
+        
+           
+        // obtener costos en el create de solicitud de mantenimniento
         public async Task<ConceptoServicioCostoDto> ObtenerCostoConceptoCreate(int unidadVehicularId, int conceptoServicioId)
         {
             // OBTENER UNIDAD
@@ -4414,30 +4375,211 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
 
         public async Task<UnidadVehicularEliminarViewModel?> ObtenerEliminarAsync(int id)
         {
-            return await _context.UnidadVehiculars
+            var registro = await _context.UnidadVehiculars
+                .AsNoTracking()
                 .Where(x => x.UnidadVehicularId == id && x.Activo)
-                .Select(x => new UnidadVehicularEliminarViewModel
+                .Select(x => new
                 {
-                    UnidadVehicularId = x.UnidadVehicularId,
-                    NumeroEconomico = x.NumeroEconomico,
-                    PlacaActual = x.PlacaActual,
-                    NumeroSerie = x.NumeroSerie,
-                    Marca = x.Marca.MarcaNombre,
-                    Modelo = x.Modelo.ModeloNombre,
-                    Anio = x.AnioId
+                    x.AreaId,
+                    ViewModel = new UnidadVehicularEliminarViewModel
+                    {
+                        UnidadVehicularId = x.UnidadVehicularId,
+                        NumeroEconomico = x.NumeroEconomico,
+                        PlacaActual = x.PlacaActual,
+                        NumeroSerie = x.NumeroSerie,
+                        Marca = x.Marca.MarcaNombre,
+                        Modelo = x.Modelo.ModeloNombre,
+                        Anio = x.AnioId
+                    }
                 })
                 .FirstOrDefaultAsync();
+
+            if (registro == null)
+            {
+                return null;
+            }
+
+            var usuarioGuid = Guid.TryParse(
+                _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+                out var guid)
+                ? guid
+                : (Guid?)null;
+
+            var contexto = await ObtenerContextoPermisosUsuarioAsync(usuarioGuid);
+
+            bool tieneAccesoArea = contexto.EsUsuarioDeMaquinaria
+                || (contexto.AreaIds.Any() && contexto.AreaIds.Contains((int)registro.AreaId));
+
+            if (!tieneAccesoArea)
+            {
+                throw new Exception("WARNING|No tiene permisos para eliminar unidades de esta área.");
+            }
+
+            return registro.ViewModel;
         }
+
+
 
 
         public async Task<bool> EliminarAsync(UnidadVehicularEliminarDto dto)
         {
+            if (dto == null || dto.UnidadVehicularId <= 0)
+            {
+                throw new Exception("WARNING|Identificador de unidad vehicular no válido.");
+            }
+
             var entidad = await _context.UnidadVehiculars
-                .FirstOrDefaultAsync(x =>
-                    x.UnidadVehicularId == dto.UnidadVehicularId);
+                .FirstOrDefaultAsync(x => x.UnidadVehicularId == dto.UnidadVehicularId && x.Activo);
 
             if (entidad == null)
-                return false;
+            {
+                throw new Exception("WARNING|La unidad vehicular no fue encontrada o ya fue dada de baja.");
+            }
+
+            // =========================================================
+            // VALIDACIÓN DE PERMISOS POR ROL / ÁREA
+            // =========================================================
+            var usuarioGuid = Guid.TryParse(
+                _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+                out var guid)
+                ? guid
+                : (Guid?)null;
+
+            var contexto = await ObtenerContextoPermisosUsuarioAsync(usuarioGuid);
+
+            bool tieneAccesoArea = contexto.EsUsuarioDeMaquinaria
+                || (contexto.AreaIds.Any() && contexto.AreaIds.Contains((int)entidad.AreaId));
+
+            if (!tieneAccesoArea)
+            {
+                throw new Exception("WARNING|No tiene permisos para eliminar unidades de esta área.");
+            }
+
+            // =========================================================
+            // VALIDACIÓN DE TRÁMITES ACTIVOS / NO CONCLUIDOS
+            //
+            // EstatusSolicitudMantenimientoId:
+            // 1 = CAPTURADA            (sin trámite)
+            // 2 = PENDIENTE DSP        (en trámite)
+            // 3 = VALIDADA             (tránsito)
+            // 4 = PENDIENTE DE REVISIÓN(en trámite)
+            // 5 = AUTORIZADA           (en trámite)
+            // 6 = RECHAZADA            (sin trámite)
+            // 7 = EN MANTENIMIENTO     (en trámite)
+            // 8 = FINALIZADA           (sin trámite)
+            // 9 = CANCELADA            (sin trámite)
+            //
+            // EstatusTransferenciaUnidadId:
+            // 1 = Pendiente            (en trámite)
+            // 2 = Autorizada           (en trámite)
+            // 3 = Rechazada            (concluida / sin trámite)
+            // 4 = Cancelada            (concluida / sin trámite)
+            // 5 = Entregada            (en trámite)
+            // 6 = Recibida             (concluida / sin trámite)
+            // =========================================================
+            const int estatusPendienteDsp = 2;      // en trámite
+            const int estatusRevision = 4;           // en trámite
+            const int estatusAutorizada = 5;         // en trámite
+            const int estatusRechazada = 6;          // sin trámite
+            const int estatusEnMantenimiento = 7;    // en trámite
+            const int estatusFinalizada = 8;         // sin trámite
+            const int estatusCancelada = 9;          // sin trámite
+
+            var estatusSolicitudEnTramite = new[]
+            {
+                estatusPendienteDsp,
+                estatusRevision,
+                estatusAutorizada,
+                estatusEnMantenimiento
+            };
+
+            const int transferenciaPendiente = 1;    // en trámite
+            const int transferenciaAutorizada = 2;   // en trámite
+            const int transferenciaEntregada = 5;    // en trámite
+
+            var estatusTransferenciaEnTramite = new[]
+            {
+                    transferenciaPendiente,
+                    transferenciaAutorizada,
+                    transferenciaEntregada
+                };
+
+            var bloqueos = new List<string>();
+
+            var tieneSolicitudesEnTramite = await _context.SolicitudMantenimientos
+                .AsNoTracking()
+                .AnyAsync(s => s.UnidadVehicularId == entidad.UnidadVehicularId
+                            && s.Activo
+                            && s.EstatusSolicitudMantenimientoId != estatusRechazada
+                            && s.EstatusSolicitudMantenimientoId != estatusFinalizada
+                            && s.EstatusSolicitudMantenimientoId != estatusCancelada
+                            && estatusSolicitudEnTramite.Contains(s.EstatusSolicitudMantenimientoId));
+
+            if (tieneSolicitudesEnTramite)
+            {
+                bloqueos.Add("solicitudes de mantenimiento en trámite");
+            }
+
+            var tieneMantenimientosAbiertos = await _context.Mantenimientos
+                .AsNoTracking()
+                .AnyAsync(m => m.UnidadVehicularId == entidad.UnidadVehicularId
+                            && m.Activo
+                            && m.FechaCierre == null);
+
+            if (tieneMantenimientosAbiertos)
+            {
+                bloqueos.Add("mantenimientos en ejecución o sin cierre");
+            }
+
+            //var tieneValidacionTecnicaPendiente = await _context.SolicitudMantenimientoDsps
+            //    .AsNoTracking()
+            //    .AnyAsync(d => d.SolicitudMantenimiento.UnidadVehicularId == entidad.UnidadVehicularId
+            //                && d.SolicitudMantenimiento.Activo
+            //                && d.SolicitudMantenimiento.EstatusSolicitudMantenimientoId != estatusRechazada
+            //                && d.SolicitudMantenimiento.EstatusSolicitudMantenimientoId != estatusFinalizada
+            //                && d.SolicitudMantenimiento.EstatusSolicitudMantenimientoId != estatusCancelada
+            //                && estatusSolicitudEnTramite.Contains(d.SolicitudMantenimiento.EstatusSolicitudMantenimientoId));
+
+            //if (tieneValidacionTecnicaPendiente)
+            //{
+            //    bloqueos.Add("validación técnica");
+            //}
+
+            var tieneValidacionPresupuestalPendiente = await _context.MovimientoPresupuestals
+                .AsNoTracking()
+                .AnyAsync(p => (p.SolicitudMantenimiento != null
+                                && p.SolicitudMantenimiento.UnidadVehicularId == entidad.UnidadVehicularId
+                                && p.SolicitudMantenimiento.Activo
+                                && p.SolicitudMantenimiento.EstatusSolicitudMantenimientoId != estatusRechazada
+                                && p.SolicitudMantenimiento.EstatusSolicitudMantenimientoId != estatusFinalizada
+                                && p.SolicitudMantenimiento.EstatusSolicitudMantenimientoId != estatusCancelada
+                                && estatusSolicitudEnTramite.Contains(p.SolicitudMantenimiento.EstatusSolicitudMantenimientoId))
+                            || (p.FacturaMantenimiento != null
+                                && p.FacturaMantenimiento.Mantenimiento.UnidadVehicularId == entidad.UnidadVehicularId
+                                && p.FacturaMantenimiento.Mantenimiento.Activo
+                                && p.FacturaMantenimiento.Mantenimiento.FechaCierre == null));
+
+            if (tieneValidacionPresupuestalPendiente)
+            {
+                bloqueos.Add("validación o afectación presupuestal");
+            }
+
+            var tieneTransferenciasPendientes = await _context.TransferenciaUnidads
+                .AsNoTracking()
+                .AnyAsync(t => t.UnidadVehicularId == entidad.UnidadVehicularId
+                            && t.Activo
+                            && estatusTransferenciaEnTramite.Contains(t.EstatusTransferenciaUnidadId));
+
+            if (tieneTransferenciasPendientes)
+            {
+                bloqueos.Add("transferencias de unidad en trámite");
+            }
+
+            if (bloqueos.Any())
+            {
+                var detalleBloqueos = string.Join(", ", bloqueos);
+                throw new Exception($"WARNING|No es posible desactivar la unidad vehicular porque cuenta con trámites activos o sin concluir en: {detalleBloqueos}.");
+            }
 
             entidad.Activo = false;
 
@@ -5544,11 +5686,31 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
             var entidad = await _context.SolicitudMantenimientos
                 .AsNoTracking()
                 .Include(x => x.UnidadVehicular)
+                .Include(x => x.AreaSolicitante)
                 .FirstOrDefaultAsync(x => x.SolicitudMantenimientoId == id && x.Activo);
 
             if (entidad == null)
             {
-                throw new Exception("WARNING|La solicitud no fue encontrada.");
+                throw new Exception("La solicitud no fue encontrada.");
+            }
+
+            // =========================================
+            // VALIDACIÓN DE PERMISOS POR ÁREA / ROL
+            // =========================================
+            var usuarioGuid = Guid.TryParse(
+                _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+                out var guid)
+                ? guid
+                : (Guid?)null;
+
+            var contexto = await ObtenerContextoPermisosUsuarioAsync(usuarioGuid);
+
+            bool tieneAccesoArea = contexto.EsUsuarioDeMaquinaria
+                || (contexto.AreaIds.Any() && contexto.AreaIds.Contains(entidad.AreaSolicitanteId));
+
+            if (!tieneAccesoArea)
+            {
+                throw new Exception("No tiene permisos para editar solicitudes de esta área.");
             }
 
             // =========================================
@@ -5608,6 +5770,17 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                     .ToListAsync();
             }
 
+            // =========================================
+            // CATÁLOGO DE ÁREAS SEGÚN PERMISOS
+            // =========================================
+            var areasCatalogo = await ObtenerAreas();
+            if (!contexto.EsUsuarioDeMaquinaria)
+            {
+                areasCatalogo = areasCatalogo
+                    .Where(a => int.TryParse(a.Value, out var areaId) && contexto.AreaIds.Contains(areaId))
+                    .ToList();
+            }
+
             return new SolicitudMantenimientoEditViewModel
             {
                 SolicitudMantenimientoId = entidad.SolicitudMantenimientoId,
@@ -5618,7 +5791,7 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 AreaSolicitanteId = entidad.AreaSolicitanteId,
                 UnidadVehicularId = entidad.UnidadVehicularId,
                 TallerId = (int)entidad.TallerId!,
-                TallerConfiguracionPresupuestalId = entidad.TallerConfiguracionPresupuestalId, // <--- CAMPO INTEGRADO
+                TallerConfiguracionPresupuestalId = entidad.TallerConfiguracionPresupuestalId,
                 TipoMantenimientoId = entidad.TipoMantenimientoId,
                 KilometrajeActual = entidad.KilometrajeActual,
                 Observaciones = entidad.Observaciones,
@@ -5635,21 +5808,23 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 TotalDocumentos = documentos.Count,
 
                 // CATÁLOGOS
-                Areas = await ObtenerAreas(),
+                Areas = areasCatalogo,
+                AreaSolicitanteNombre = entidad.AreaSolicitante?.AreaNombre?? areasCatalogo.FirstOrDefault(a => a.Value == entidad.AreaSolicitanteId.ToString())?.Text?? string.Empty,
+
                 UnidadesVehiculares = new List<SelectListItem>
+                    {
+                        new SelectListItem
                         {
-                            new SelectListItem
-                            {
-                                Value = entidad.UnidadVehicularId.ToString(),
-                                Text = entidad.UnidadVehicular != null
-                                    ? $"{entidad.UnidadVehicular.NumeroSerie} - {entidad.UnidadVehicular.NumeroEconomico} - {entidad.UnidadVehicular.PlacaActual}"
-                                    : "Unidad no encontrada",
-                                Selected = true
-                            }
-                        },
+                            Value = entidad.UnidadVehicularId.ToString(),
+                            Text = entidad.UnidadVehicular != null
+                                ? $"{entidad.UnidadVehicular.NumeroSerie} - {entidad.UnidadVehicular.NumeroEconomico} - {entidad.UnidadVehicular.PlacaActual}"
+                                : "Unidad no encontrada",
+                            Selected = true
+                        }
+                    },
                 TiposMantenimiento = await ObtenerTiposMantenimiento(),
                 Talleres = await ObtenerTalleres(),
-                ConfiguracionesTaller = configuracionesTaller, // <--- LISTA ASIGNADA
+                ConfiguracionesTaller = configuracionesTaller,
                 Estatuses = await ObtenerEstatusSolicitudMantenimiento(),
                 EstadosOdometro = await ObtenerEstadosOdometro()
             };
@@ -5672,7 +5847,31 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
 
                 if (entidad == null)
                 {
-                    throw new Exception("La solicitud no fue encontrada.");
+                    throw new Exception("WARNING|La solicitud no fue encontrada.");
+                }
+
+                // =====================================================
+                // VALIDACIÓN DE PERMISOS POR ROL / ÁREA
+                // =====================================================
+                var usuarioGuid = Guid.TryParse(
+                    _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+                    out var guid)
+                    ? guid
+                    : (Guid?)null;
+
+                var contexto = await ObtenerContextoPermisosUsuarioAsync(usuarioGuid);
+
+                bool tieneAccesoArea = contexto.EsUsuarioDeMaquinaria
+                    || (contexto.AreaIds.Any() && contexto.AreaIds.Contains(entidad.AreaSolicitanteId));
+
+                if (!tieneAccesoArea)
+                {
+                    throw new Exception("WARNING|No tiene permisos para editar solicitudes de esta área.");
+                }
+
+                if (!contexto.EsUsuarioDeMaquinaria && !contexto.AreaIds.Contains(dto.AreaSolicitanteId))
+                {
+                    throw new Exception("WARNING|El área solicitante seleccionada no corresponde a sus permisos.");
                 }
 
                 // VALIDAR FOLIO DUPLICADO
@@ -5715,32 +5914,32 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 // =========================================
                 if (dto.KilometrajeActual < 0)
                 {
-                    throw new Exception("El kilometraje no puede ser negativo.");
+                    throw new Exception("WARNING|El kilometraje no puede ser negativo.");
                 }
 
                 if (dto.KilometrajeActual > 999999)
                 {
-                    throw new Exception("El kilometraje debe estar entre 0 y 999999.");
+                    throw new Exception("WARNING|El kilometraje debe estar entre 0 y 999999.");
                 }
 
                 if (dto.EstadoOdometroId == 1 && dto.KilometrajeActual <= 0)
                 {
-                    throw new Exception("Cuando el odómetro opera correctamente, el kilometraje debe ser mayor a cero.");
+                    throw new Exception("WARNING|Cuando el odómetro opera correctamente, el kilometraje debe ser mayor a cero.");
                 }
 
                 if (dto.EstadoOdometroId != 1 && dto.KilometrajeActual > 0)
                 {
-                    throw new Exception("Si el odómetro no opera correctamente, el kilometraje debe ser cero.");
+                    throw new Exception("WARNING|Si el odómetro no opera correctamente, el kilometraje debe ser cero.");
                 }
 
-                // ACTUALIZAR SOLICITUD
+                // ACTUALIZAR SOLICITUD (protegiendo área original si no es maquinaria)
                 entidad.Folio = dto.Folio.Trim();
                 entidad.NumeroOficio = dto.NumeroOficio?.Trim();
                 entidad.FechaSolicitud = dto.FechaSolicitud;
-                entidad.AreaSolicitanteId = dto.AreaSolicitanteId;
+                entidad.AreaSolicitanteId = contexto.EsUsuarioDeMaquinaria ? dto.AreaSolicitanteId : entidad.AreaSolicitanteId;
                 entidad.UnidadVehicularId = dto.UnidadVehicularId;
                 entidad.TallerId = dto.TallerId;
-                entidad.TallerConfiguracionPresupuestalId = dto.TallerConfiguracionPresupuestalId; // <--- ASIGNADO
+                entidad.TallerConfiguracionPresupuestalId = dto.TallerConfiguracionPresupuestalId;
                 entidad.TipoMantenimientoId = dto.TipoMantenimientoId;
                 entidad.KilometrajeActual = (int)dto.KilometrajeActual;
                 entidad.EstadoOdometroId = dto.EstadoOdometroId;
@@ -5756,11 +5955,8 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                     return;
                 }
 
-                if (!serviciosBloqueados)
-                {
-                    dto.ImporteCotizacion = dto.Servicios.Sum(x => (x.CostoEstimadoManoObra + x.CostoEstimadoRefacciones) * x.Cantidad);
-                    entidad.ImporteCotizacion = dto.ImporteCotizacion;
-                }
+                dto.ImporteCotizacion = dto.Servicios.Sum(x => (x.CostoEstimadoManoObra + x.CostoEstimadoRefacciones) * x.Cantidad);
+                entidad.ImporteCotizacion = dto.ImporteCotizacion;
 
                 // VALIDACION HISTORICA EDIT
                 var conceptosServicio = dto.Servicios
@@ -5972,82 +6168,58 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
 
 
 
-
+        //seleccionar unidades en el reate de solicitud de mantenimiento 
         public async Task<List<Select2Dto>> BuscarUnidadesVehiculares(string term)
         {
-            //////////////////////////////////////////////// ESTO ES PARA EL CHIPOTE
-            var usuarioGuid = Guid.TryParse(_httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var guid) ? guid : (Guid?)null;
+            var usuarioGuid = Guid.TryParse(
+                _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+                out var guid)
+                ? guid
+                : (Guid?)null;
 
-            if (usuarioGuid.ToString() == "0bf13a21-fe5a-45f9-a584-1f6d338e1995")
+            var contexto = await ObtenerContextoPermisosUsuarioAsync(usuarioGuid);
+
+            var query = _context.UnidadVehiculars
+                .AsNoTracking()
+                .Where(x => x.Activo);
+
+            // Si NO es usuario de maquinaria (rol admin), se restringe a las áreas asociadas a su permiso
+            if (!contexto.EsUsuarioDeMaquinaria)
             {
-                var query = _context.UnidadVehiculars
-                   .AsNoTracking()
-                   .Where(x => x.Activo == true && x.AreaId == 22);
-
-                // SI VIENE BUSQUEDA
-
-                if (!string.IsNullOrWhiteSpace(term))
+                if (contexto.AreaIds.Any())
                 {
-                    term = term.Trim();
+                    query = query.Where(x => contexto.AreaIds.Contains((int)x.AreaId));
+                }
+                else
+                {
+                    // Sin permisos activos ni áreas asignadas: no expone unidades de otras áreas
+                    query = query.Where(x => false);
+                }
+            }
 
-                    query = query.Where(x =>
+            if (!string.IsNullOrWhiteSpace(term))
+            {
+                term = term.Trim();
+
+                query = query.Where(x =>
                     x.NumeroEconomico.Contains(term) ||
                     x.NumeroSerie.Contains(term) ||
                     x.PlacaActual.Contains(term) ||
                     x.Marca.MarcaNombre.Contains(term) ||
                     x.Modelo.ModeloNombre.Contains(term)
-                    );
-                }
-
-                var registros = await query
-                        .OrderBy(x => x.NumeroEconomico)
-                        .Take(5)
-                        .Select(x => new Select2Dto
-                        {
-                            id = x.UnidadVehicularId,
-                            text = x.NumeroEconomico + " - " + x.NumeroSerie + " - " + x.PlacaActual + " - " + x.Marca.MarcaNombre + " " + x.Modelo.ModeloNombre
-                        })
-                        .ToListAsync();
-
-                return registros;
-            }
-            else
-            {
-
-                // este debe estar afuera del IF
-                var query = _context.UnidadVehiculars
-               .AsNoTracking()
-               .Where(x => x.Activo == true);
-
-                // SI VIENE BUSQUEDA
-
-                if (!string.IsNullOrWhiteSpace(term))
-                {
-                    term = term.Trim();
-
-                    query = query.Where(x =>
-                    x.NumeroEconomico.Contains(term) ||
-                    x.NumeroSerie.Contains(term) ||
-                    x.PlacaActual.Contains(term) ||
-                    x.Marca.MarcaNombre.Contains(term) ||
-                    x.Modelo.ModeloNombre.Contains(term)
-                    );
-                }
-
-                var registros = await query
-                        .OrderBy(x => x.NumeroEconomico)
-                        .Take(5)
-                        .Select(x => new Select2Dto
-                        {
-                            id = x.UnidadVehicularId,
-                            text = x.NumeroEconomico + " - " + x.NumeroSerie + " - " + x.PlacaActual + " - " + x.Marca.MarcaNombre + " " + x.Modelo.ModeloNombre
-                        })
-                        .ToListAsync();
-
-                return registros;
+                );
             }
 
-            //////////////////////////////////////////////// ESTO ES PARA EL CHIPOTE
+            return await query
+                .OrderBy(x => x.NumeroEconomico)
+                .Take(5)
+               .Select(x => new Select2Dto
+                           {
+                               id = x.UnidadVehicularId,
+                               text = x.NumeroEconomico + " - " + x.NumeroSerie + " - " + x.PlacaActual + " - " + x.Marca.MarcaNombre + " " + x.Modelo.ModeloNombre
+                    + " (" + x.Anio.AnioDescripcion + ") - " + (x.Activo ? "ACTIVO" : "INACTIVO")
+                           })
+                          .ToListAsync();
         }
 
 
@@ -6106,56 +6278,59 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
 
         public async Task<UnidadVehicularDetailsViewModel> ObtenerUnidadVehicularDetails(int id)
         {
-            var entidad =
-                await _context.UnidadVehiculars
-                    .AsNoTracking()
-                    .Include(x => x.Marca)
-                    .Include(x => x.Modelo)
-                    .Include(x => x.Anio)
-                    .Include(x => x.Transmision)
-                    .Include(x => x.Cilindro)
-                    .Include(x => x.Area)
-                    .Include(x => x.Color)
-                    .Include(x => x.Municipio)
-                    .FirstOrDefaultAsync(x =>
-                        x.UnidadVehicularId == id
-                        &&
-                        x.Activo);
+            var entidad = await _context.UnidadVehiculars
+                .AsNoTracking()
+                .Include(x => x.Marca)
+                .Include(x => x.Modelo)
+                .Include(x => x.Anio)
+                .Include(x => x.Transmision)
+                .Include(x => x.Cilindro)
+                .Include(x => x.Area)
+                .Include(x => x.Color)
+                .Include(x => x.Municipio)
+                .FirstOrDefaultAsync(x =>
+                    x.UnidadVehicularId == id
+                    && x.Activo);
 
             if (entidad == null)
             {
-                throw new Exception(
-                    "La unidad vehicular no fue encontrada.");
+                throw new Exception("WARNING|La unidad vehicular no fue encontrada.");
+            }
+
+            // =====================================================
+            // VALIDACIÓN DE PERMISOS POR ROL / ÁREA
+            // =====================================================
+            var usuarioGuid = Guid.TryParse(
+                _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+                out var guid)
+                ? guid
+                : (Guid?)null;
+
+            var contexto = await ObtenerContextoPermisosUsuarioAsync(usuarioGuid);
+
+            bool tieneAccesoArea = contexto.EsUsuarioDeMaquinaria
+                || (contexto.AreaIds.Any() && contexto.AreaIds.Contains((int)entidad.AreaId));
+
+            if (!tieneAccesoArea)
+            {
+                throw new Exception("WARNING|No tiene permisos para consultar el detalle de unidades de esta área.");
             }
 
             return new UnidadVehicularDetailsViewModel
             {
                 UnidadVehicularId = entidad.UnidadVehicularId,
-
                 NumeroSerie = entidad.NumeroSerie,
-
                 PlacaActual = entidad.PlacaActual,
-
                 NumeroEconomico = entidad.NumeroEconomico,
-
                 MarcaNombre = entidad.Marca?.MarcaNombre,
-
                 ModeloNombre = entidad.Modelo?.ModeloNombre,
-
                 AnioNombre = entidad.Anio?.AnioDescripcion,
-
                 TransmisionNombre = entidad.Transmision?.TransmisionNombre,
-
                 CilindroNombre = entidad.Cilindro?.CilindroNombre,
-
                 AreaNombre = entidad.Area?.AreaNombre,
-
                 ColorNombre = entidad.Color?.ColorNombre,
-
                 MunicipioNombre = entidad.Municipio?.Nombre,
-
                 FechaCreacion = entidad.FechaCreacion,
-
                 Activo = entidad.Activo
             };
         }
@@ -11422,10 +11597,9 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
         {
             return await _context.ObjetoGastos
                 .AsNoTracking()
-                .Where(x => x.ClaveObjGasto == "261001" || x.ClaveObjGasto == "261002" || x.ClaveObjGasto == "355001" || x.ClaveObjGasto == "291001"
-                || x.ClaveObjGasto == "296001"
-                )
+                .Where(x => x.Activo)
                 .OrderBy(x => x.ClaveObjGasto)
+                .ThenBy(x => x.Descripcion)
                 .Select(x => new SelectListItem
                 {
                     Value = x.IdObjetoGasto.ToString(),
@@ -19341,7 +19515,7 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
                 .FirstOrDefaultAsync(s =>
                     s.Cargo.Contains("OFICIAL MAYOR") &&
                     s.Activo &&
-                    s.FirmanteId == 9);
+                    s.AreaId == null);
 
             var solicitante = await _context.Firmantes
                 .AsNoTracking()
@@ -21669,6 +21843,78 @@ namespace SIGEMAV.Services.Implementations.Maquinaria
         }
 
         // ================= MUNICIPIOS =================
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        //================= PERMISOS =====================
+
+
+
+        //private static readonly Guid RolAdminMaquinariaId = Guid.Parse("C940089B-CD2D-4324-82B4-BEA27C9BB917");
+
+        public async Task<ContextoPermisosUsuario> ObtenerContextoPermisosUsuarioAsync(Guid? usuarioId)
+        {
+            if (!usuarioId.HasValue || usuarioId.Value == Guid.Empty)
+            {
+                return new ContextoPermisosUsuario(
+                    null,
+                    new List<int>(),
+                    new List<int>(),
+                    new List<Guid>(),
+                    EsUsuarioDeMaquinaria: false,
+                    EsUsuarioDeAreaOperativa: false);
+            }
+
+            var permisos = await _context.PermisoUsuarios
+                .AsNoTracking()
+                .Include(p => p.SubArea)
+                    .ThenInclude(s => s.Area)
+                .Where(p => p.IdUsuario == usuarioId.Value
+                         && p.Activo
+                         && p.SubArea.Activo
+                         && p.SubArea.Area.Activo)
+                .ToListAsync();
+
+            var areaIds = permisos
+                .Select(p => p.SubArea.AreaId)
+                .Distinct()
+                .ToList();
+
+            var subAreaIds = permisos
+                .Select(p => p.SubAreaId)
+                .Distinct()
+                .ToList();
+
+            var roleIds = permisos
+                .Select(p => p.IdRole)
+                .Distinct()
+                .ToList();
+
+            bool esMaquinaria = roleIds.Contains(RolAdminMaquinariaId);
+            bool esAreaOperativa = !esMaquinaria && areaIds.Any();
+
+            return new ContextoPermisosUsuario(
+                usuarioId.Value,
+                areaIds,
+                subAreaIds,
+                roleIds,
+                EsUsuarioDeMaquinaria: esMaquinaria,
+                EsUsuarioDeAreaOperativa: esAreaOperativa);
+        }
+
+        //================= PERMISOS =====================
 
 
 

@@ -41,51 +41,28 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
 
 
 
-        
+
 
 
         [HttpGet]
         public async Task<IActionResult> Index(SolicitudMantenimientoFiltroViewModel filtro, int pagina = 1, int registrosPorPagina = 10)
         {
             filtro ??= new SolicitudMantenimientoFiltroViewModel();
+
             if (filtro.FechaInicio.HasValue && filtro.FechaFin.HasValue && filtro.FechaInicio > filtro.FechaFin)
             {
                 ModelState.AddModelError("", "La fecha inicial no puede ser mayor que la fecha final.");
             }
 
+            var resultado = await _maquinariaService.ObtenerSolicitudesMantenimiento(filtro, pagina, registrosPorPagina);
 
-            //////////////////////////////////////////////// ESTO ES PARA EL CHIPOTE
-            var usuarioGuid = Guid.TryParse(_httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var guid) ? guid : (Guid?)null;
-
-            if (usuarioGuid.ToString() == "0bf13a21-fe5a-45f9-a584-1f6d338e1995")
-            {
-                filtro.AreaSolicitanteId = 22;
-                filtro.EsUsuarioDeAreaOperativa = true;
-            }
-
-
-
-
-
-            //////////////////////////////////////////////// ESTO ES PARA EL CHIPOTE
-            if (usuarioGuid.ToString() == "c78a7f88-b466-4ddb-a410-dc88f796e413")
-            {
-                filtro.EsUsuarioDeMaquinaria = true;
-            }
-
-
-
-                var resultado = await _maquinariaService.ObtenerSolicitudesMantenimiento(filtro, pagina, registrosPorPagina);
-
-
-
-            
-
-
+            // Sincroniza banderas, área forzada y catálogos resueltos en el servicio
+            filtro = resultado.Filtro ?? filtro;
             filtro.Areas = await _maquinariaService.ObtenerAreasSelectList(filtro.AreaSolicitanteId);
             filtro.Estatus = await _maquinariaService.ObtenerEstatusSelectList(filtro.EstatusSolicitudMantenimientoId);
             filtro.TiposMantenimiento = await _maquinariaService.ObtenerTiposMantenimientoSelectList(filtro.TipoMantenimientoId);
-            // conservar filtro en la paginación
+
+            // Conservar filtro en la paginación
             resultado.Filtro = filtro;
             return View(resultado);
         }
@@ -164,24 +141,68 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
         }
 
 
+
+        // area obtenida desde la plantilla vehicular
+        //[HttpGet]
+        //public async Task<IActionResult> ObtenerAreaUnidad(int unidadVehicularId)
+        //{
+        //    var unidad = await _context.UnidadVehiculars
+        //        .Include(x => x.Area)
+        //        .FirstOrDefaultAsync(x =>
+        //            x.UnidadVehicularId == unidadVehicularId);
+
+        //    if (unidad == null)
+        //    {
+        //        return NotFound();
+        //    }
+
+        //    return Json(new
+        //    {
+        //        areaId = unidad.AreaId
+        //    });
+        //}
+
+
+        // SE OBTIENE EL AREA AUTOMATICAMENTE DE LA PLANTILLA
         [HttpGet]
         public async Task<IActionResult> ObtenerAreaUnidad(int unidadVehicularId)
         {
+            if (unidadVehicularId <= 0)
+            {
+                return BadRequest();
+            }
+
             var unidad = await _context.UnidadVehiculars
+                .AsNoTracking()
                 .Include(x => x.Area)
-                .FirstOrDefaultAsync(x =>
-                    x.UnidadVehicularId == unidadVehicularId);
+                .FirstOrDefaultAsync(x => x.UnidadVehicularId == unidadVehicularId);
 
             if (unidad == null)
             {
                 return NotFound();
             }
 
+            var usuarioGuid = Guid.TryParse(
+                _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+                out var guid)
+                ? guid
+                : (Guid?)null;
+
+            var contexto = await _maquinariaService.ObtenerContextoPermisosUsuarioAsync(usuarioGuid);
+
+            // Si no es usuario de maquinaria (rol admin), solo puede consultar unidades de sus áreas permitidas
+            if (!contexto.EsUsuarioDeMaquinaria && !contexto.AreaIds.Contains((int)unidad.AreaId))
+            {
+                return Forbid();
+            }
+
             return Json(new
             {
-                areaId = unidad.AreaId
+                areaId = unidad.AreaId,
+                areaNombre = unidad.Area?.AreaNombre ?? $"Área #{unidad.AreaId}"
             });
         }
+
 
 
 
@@ -315,9 +336,14 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
 
                 var resultado = await _maquinariaService.CrearSolicitudMantenimiento(dto, vm.Archivos);
 
-                TempData["Success"] = $"La solicitud con folio {resultado.Folio} fue registrada exitosamente y su oficio fue generado.";
-                TempData["AbrirOficioPdf"] = resultado.SolicitudMantenimientoId;
-                TempData.Keep("AbrirOficioPdf");
+                //TempData["Success"] = $"La solicitud con folio {resultado.Folio} fue registrada exitosamente y su oficio fue generado.";
+                //TempData["AbrirOficioPdf"] = resultado.SolicitudMantenimientoId;
+                //TempData.Keep("AbrirOficioPdf");
+
+
+
+                TempData["Success"] = $"La solicitud con folio {resultado.Folio} fue registrada exitosamente.";
+                TempData["SolicitudCreadaId"] = resultado.SolicitudMantenimientoId;
 
                 return RedirectToAction(nameof(Index));
             }
@@ -623,7 +649,27 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
 
                 if (solicitudActual == null)
                 {
-                    TempData["Error"] = "La solicitud no fue encontrada.";
+                    TempData["Warning"] = "La solicitud no fue encontrada.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                // ============================================
+                // VALIDAR PERMISOS DE ÁREA / ROL
+                // ============================================
+                var usuarioGuid = Guid.TryParse(
+                    _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+                    out var guid)
+                    ? guid
+                    : (Guid?)null;
+
+                var contexto = await _maquinariaService.ObtenerContextoPermisosUsuarioAsync(usuarioGuid);
+
+                bool tieneAccesoArea = contexto.EsUsuarioDeMaquinaria
+                    || (contexto.AreaIds.Any() && contexto.AreaIds.Contains(solicitudActual.AreaSolicitanteId));
+
+                if (!tieneAccesoArea)
+                {
+                    TempData["Warning"] = "No tiene permisos para editar solicitudes de esta área.";
                     return RedirectToAction(nameof(Index));
                 }
 
@@ -732,7 +778,7 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
                     AreaSolicitanteId = vm.AreaSolicitanteId.Value,
                     UnidadVehicularId = vm.UnidadVehicularId.Value,
                     TallerId = vm.TallerId.Value,
-                    TallerConfiguracionPresupuestalId = vm.TallerConfiguracionPresupuestalId.Value, // <--- INTEGRADO
+                    TallerConfiguracionPresupuestalId = vm.TallerConfiguracionPresupuestalId.Value,
                     TipoMantenimientoId = vm.TipoMantenimientoId.Value,
                     KilometrajeActual = vm.KilometrajeActual.Value,
                     EstadoOdometroId = vm.EstadoOdometroId.Value,
@@ -763,6 +809,9 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
                     vm.FechaRegistro = solicitudActual.FechaCreacion;
 
                     await CargarCatalogosEdit(vm, solicitudActual.UnidadVehicularId, solicitudActual.UnidadVehicularTexto);
+                    vm.Documentos = await _maquinariaService.ObtenerDocumentosSolicitudMantenimiento(vm.SolicitudMantenimientoId);
+                    vm.TieneDocumentos = vm.Documentos.Any();
+                    vm.TotalDocumentos = vm.Documentos.Count;
                 }
                 else
                 {
@@ -776,9 +825,18 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
 
                 var mensajes = ex.Message.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
 
-                foreach (var msg in mensajes)
+                foreach (var rawMsg in mensajes)
                 {
-                    ModelState.AddModelError(string.Empty, msg);
+                    if (rawMsg.StartsWith("WARNING|", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var limpio = rawMsg["WARNING|".Length..].Trim();
+                        ModelState.AddModelError(string.Empty, limpio);
+                        TempData["Warning"] = limpio;
+                    }
+                    else
+                    {
+                        ModelState.AddModelError(string.Empty, rawMsg.Trim());
+                    }
                 }
 
                 return View(vm);
@@ -786,7 +844,7 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
         }
 
 
-   
+
 
 
         private async Task CargarCatalogosEdit(SolicitudMantenimientoEditViewModel vm,int unidadVehicularId,string unidadVehicularTexto)

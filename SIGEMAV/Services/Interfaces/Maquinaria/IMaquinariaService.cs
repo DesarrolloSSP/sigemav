@@ -6,9 +6,20 @@ using SIGEMAV.Models.ViewModels.Maquinaria;
 using System.Collections;
 using System.Security.Claims;
 using static SIGEMAV.Areas.Maquinaria.DTOs.DTOs;
+using static SIGEMAV.Services.Implementations.Maquinaria.MaquinariaService;
 
 namespace SIGEMAV.Services.Interfaces.Maquinaria
 {
+
+    public sealed record ContextoPermisosUsuario(
+    Guid? UsuarioId,
+    List<int> AreaIds,
+    List<int> SubAreaIds,
+    List<Guid> RoleIds,
+    bool EsUsuarioDeMaquinaria,
+    bool EsUsuarioDeAreaOperativa);
+
+
     public interface IMaquinariaService
     {
         //Task<PaginacionViewModel<UnidadVehicularViewModel>> ObtenerVehiculos(int pagina = 1, int registrosPorPagina = 10);
@@ -456,7 +467,7 @@ namespace SIGEMAV.Services.Interfaces.Maquinaria
         Task ActualizarMunicipioAsync(MunicipioDto dto);
         Task EliminarMunicipioAsync(int municipioId);
 
-
+        Task<ContextoPermisosUsuario> ObtenerContextoPermisosUsuarioAsync(Guid? usuarioId);
 
     }
 

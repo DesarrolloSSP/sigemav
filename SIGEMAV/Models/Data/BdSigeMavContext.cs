@@ -86,6 +86,8 @@ public partial class BdSigeMavContext : DbContext
 
     public virtual DbSet<Partidum> Partida { get; set; }
 
+    public virtual DbSet<PermisoUsuario> PermisoUsuarios { get; set; }
+
     public virtual DbSet<Proyecto> Proyectos { get; set; }
 
     public virtual DbSet<ProyectoArea> ProyectoAreas { get; set; }
@@ -101,6 +103,8 @@ public partial class BdSigeMavContext : DbContext
     public virtual DbSet<SolicitudMantenimientoDsp> SolicitudMantenimientoDsps { get; set; }
 
     public virtual DbSet<SolicitudMantenimientoSeguimiento> SolicitudMantenimientoSeguimientos { get; set; }
+
+    public virtual DbSet<SubArea> SubAreas { get; set; }
 
     public virtual DbSet<Taller> Tallers { get; set; }
 
@@ -128,9 +132,14 @@ public partial class BdSigeMavContext : DbContext
 
     public virtual DbSet<VwControlFinancieroMantenimiento> VwControlFinancieroMantenimientos { get; set; }
 
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-    { }
+    public virtual DbSet<OrdenDePagoResult> OrdenDePagoResults { get; set; }
 
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+
+    }
+//#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
+//        => optionsBuilder.UseSqlServer("Server=10.8.3.115;Database=DBSigemav;User Id=sassp;Password=s4$5pBr2025;TrustServerCertificate=True;");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -979,6 +988,20 @@ public partial class BdSigeMavContext : DbContext
                 .IsUnicode(false);
         });
 
+        modelBuilder.Entity<PermisoUsuario>(entity =>
+        {
+            entity.HasKey(e => e.IdPermisoUsuario).HasName("PK_PermisoUsuario_1");
+
+            entity.ToTable("PermisoUsuario");
+
+            entity.Property(e => e.FechaCreacion).HasColumnType("datetime");
+
+            entity.HasOne(d => d.SubArea).WithMany(p => p.PermisoUsuarios)
+                .HasForeignKey(d => d.SubAreaId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PermisoUsuario_SubArea");
+        });
+
         modelBuilder.Entity<Proyecto>(entity =>
         {
             entity.HasKey(e => e.IdProyecto);
@@ -1192,6 +1215,21 @@ public partial class BdSigeMavContext : DbContext
             entity.HasOne(d => d.TipoRechazoSolicitud).WithMany(p => p.SolicitudMantenimientoSeguimientos)
                 .HasForeignKey(d => d.TipoRechazoSolicitudId)
                 .HasConstraintName("FK_SolicitudMantenimientoSeguimiento_TipoRechazo");
+        });
+
+        modelBuilder.Entity<SubArea>(entity =>
+        {
+            entity.ToTable("SubArea");
+
+            entity.Property(e => e.FechaCreacion).HasColumnType("datetime");
+            entity.Property(e => e.SubAreaNombre)
+                .HasMaxLength(200)
+                .IsUnicode(false);
+
+            entity.HasOne(d => d.Area).WithMany(p => p.SubAreas)
+                .HasForeignKey(d => d.AreaId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_SubArea_Area");
         });
 
         modelBuilder.Entity<Taller>(entity =>

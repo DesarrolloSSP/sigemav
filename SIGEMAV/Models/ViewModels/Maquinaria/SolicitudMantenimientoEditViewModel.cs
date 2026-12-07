@@ -115,6 +115,8 @@ namespace SIGEMAV.Models.ViewModels.Maquinaria
 
         public List<SelectListItem> ConfiguracionesTaller { get; set; } = new();
 
+        public string? AreaSolicitanteNombre { get; set; }
+
 
     }
 }

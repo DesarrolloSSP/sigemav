@@ -42,12 +42,16 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
 
 
 
-        public async Task<IActionResult> Index(string? busqueda,int? marcaId,int? modeloId,int? anioDesde,int? anioHasta,int? areaId,int? municipioId,int pagina = 1)
+        public async Task<IActionResult> Index(
+             string? busqueda,
+             int? marcaId,
+             int? modeloId,
+             int? anioDesde,
+             int? anioHasta,
+             int? areaId,
+             int? municipioId,
+             int pagina = 1)
         {
-            //=====================================================
-            // VALIDACIÓN DEL RANGO DE AÑOS
-            //=====================================================
-
             if (anioDesde.HasValue &&
                 anioHasta.HasValue &&
                 anioDesde > anioHasta)
@@ -58,28 +62,6 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
                 // intercambiamos los valores para no romper la búsqueda
                 (anioDesde, anioHasta) = (anioHasta, anioDesde);
             }
-
-
-
-
-
-            //////////////////////////////////////////////// ESTO ES PARA EL CHIPOTE
-            var usuarioGuid = Guid.TryParse(_httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var guid) ? guid : (Guid?)null;
-
-            if (usuarioGuid.ToString() == "0bf13a21-fe5a-45f9-a584-1f6d338e1995")
-            {
-                areaId = 22;
-            }
-
-            //////////////////////////////////////////////// ESTO ES PARA EL CHIPOTE
-
-
-
-
-
-
-
-
 
             var modelo = await _maquinariaService.ObtenerVehiculos(
                 pagina: pagina,
@@ -141,13 +123,49 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
         [HttpGet]
         public async Task<IActionResult> Create()
         {
-            var vm = new UnidadVehicularCreateViewModel
+            try
             {
-            };
+                var usuarioGuid = Guid.TryParse(
+                    _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+                    out var guid)
+                    ? guid
+                    : (Guid?)null;
 
-            await CargarCombos(vm);
+                var contexto = await _maquinariaService.ObtenerContextoPermisosUsuarioAsync(usuarioGuid);
 
-            return View(vm);
+                var vm = new UnidadVehicularCreateViewModel
+                {
+                    EsUsuarioDeMaquinaria = contexto.EsUsuarioDeMaquinaria,
+                    EsUsuarioDeAreaOperativa = contexto.EsUsuarioDeAreaOperativa,
+                    IdArea = (!contexto.EsUsuarioDeMaquinaria && contexto.AreaIds.Any())
+                        ? contexto.AreaIds.First()
+                        : null
+                };
+
+                ViewBag.EsUsuarioDeMaquinaria = contexto.EsUsuarioDeMaquinaria;
+                ViewBag.EsUsuarioDeAreaOperativa = contexto.EsUsuarioDeAreaOperativa;
+
+                await CargarCombos(vm);
+
+                return View(vm);
+            }
+            catch (Exception ex)
+            {
+                var msg = ex.Message ?? string.Empty;
+
+                if (msg.StartsWith("WARNING|", StringComparison.OrdinalIgnoreCase))
+                {
+                    TempData["Warning"] = msg["WARNING|".Length..].Trim();
+                }
+                else
+                {
+                    TempData["Error"] = string.IsNullOrWhiteSpace(msg)
+                        ? "Ocurrió un error al cargar el formulario de alta de unidad vehicular."
+                        : msg.Trim();
+                }
+
+                return RedirectToAction(nameof(Index));
+            }
         }
 
 
@@ -158,46 +176,71 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(UnidadVehicularCreateViewModel vm)
         {
-            if (!ModelState.IsValid)
+            try
             {
-                await CargarCombos(vm);
+                if (!ModelState.IsValid)
+                {
+                    await CargarCombos(vm);
+                    return View(vm);
+                }
 
+                var dto = new UnidadVehicularCreateDto
+                {
+                    NumeroSerie = vm.NumeroSerie,
+                    PlacaActual = vm.PlacaActual,
+                    NumeroEconomico = vm.NumeroEconomico,
+                    MarcaId = (int)vm.IdMarca!,
+                    ModeloId = (int)vm.IdModelo!,
+                    AnioId = (int)vm.IdAnio!,
+                    ColorId = (int)vm.IdColor!,
+                    MunicipioId = (int)vm.IdMunicipio!,
+                    AreaId = vm.IdArea ?? 0,
+                    TransmisionId = (int)vm.IdTransmision!,
+                    CilindroId = (int)vm.IdCilindro!
+                };
+
+                var resultado = await _maquinariaService.CrearVehiculo(dto);
+
+                if (!resultado.Exitoso)
+                {
+                    var mensajeLimpio = resultado.Mensaje?.StartsWith("WARNING|", StringComparison.OrdinalIgnoreCase) == true
+                        ? resultado.Mensaje["WARNING|".Length..].Trim()
+                        : (resultado.Mensaje ?? "No fue posible registrar el vehículo.");
+
+                    ModelState.AddModelError(string.Empty, mensajeLimpio);
+                    TempData["Warning"] = mensajeLimpio;
+
+                    await CargarCombos(vm);
+                    return View(vm);
+                }
+
+                TempData["Success"] = resultado.Mensaje;
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Exception ex)
+            {
+                var msg = ex.Message ?? string.Empty;
+                var esWarning = msg.StartsWith("WARNING|", StringComparison.OrdinalIgnoreCase);
+                var limpio = esWarning ? msg["WARNING|".Length..].Trim() : msg.Trim();
+
+                if (string.IsNullOrWhiteSpace(limpio))
+                {
+                    limpio = "Ocurrió un error inesperado al procesar el registro de la unidad vehicular.";
+                }
+
+                ModelState.AddModelError(string.Empty, limpio);
+                if (esWarning)
+                {
+                    TempData["Warning"] = limpio;
+                }
+                else
+                {
+                    TempData["Error"] = limpio;
+                }
+
+                await CargarCombos(vm);
                 return View(vm);
             }
-
-            var dto = new UnidadVehicularCreateDto
-            {
-                NumeroSerie = vm.NumeroSerie,
-                PlacaActual = vm.PlacaActual,
-                NumeroEconomico = vm.NumeroEconomico,
-
-                MarcaId = (int)vm.IdMarca,
-                ModeloId = (int)vm.IdModelo,
-                AnioId = (int)vm.IdAnio,
-                ColorId = (int)vm.IdColor,
-                MunicipioId = (int)vm.IdMunicipio,
-                AreaId = (int)vm.IdArea,
-                TransmisionId = (int)vm.IdTransmision,
-                CilindroId = (int)vm.IdCilindro
-            };
-
-            var resultado = await _maquinariaService.CrearVehiculo(dto);
-
-            if (!resultado.Exitoso)
-            {
-                ModelState.AddModelError(
-                    string.Empty,
-                    resultado.Mensaje);
-
-                await CargarCombos(vm);
-
-                return View(vm);
-            }
-
-            TempData["Success"] =
-                resultado.Mensaje;
-
-            return RedirectToAction(nameof(Index));
         }
 
 
@@ -209,73 +252,120 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
         [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
-            var vehiculo = await _maquinariaService.ObtenerVehiculoEditar(id);
-
-            if (vehiculo == null)
+            try
             {
-                return NotFound();
+                var vehiculo = await _maquinariaService.ObtenerVehiculoEditar(id);
+
+                if (vehiculo == null)
+                {
+                    TempData["Warning"] = "El vehículo no fue encontrado.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                await CargarCombos(vehiculo);
+
+                return View(vehiculo);
             }
+            catch (Exception ex)
+            {
+                var msg = ex.Message ?? string.Empty;
+                if (msg.StartsWith("WARNING|", StringComparison.OrdinalIgnoreCase))
+                {
+                    TempData["Warning"] = msg["WARNING|".Length..].Trim();
+                }
+                else
+                {
+                    TempData["Error"] = string.IsNullOrWhiteSpace(msg)
+                        ? "Ocurrió un error al cargar el vehículo para edición."
+                        : msg.Trim();
+                }
 
-            //CargarCombos(vehiculo).Wait();
-            await CargarCombos(vehiculo);
-
-
-            return View(vehiculo);
+                return RedirectToAction(nameof(Index));
+            }
         }
-
-
-
-
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(UnidadVehicularCreateViewModel vm)
         {
-            if (!ModelState.IsValid)
+            try
             {
-                await CargarCombos(vm);
+                if (!ModelState.IsValid)
+                {
+                    await CargarCombos(vm);
+                    return View(vm);
+                }
 
+                var dto = new UnidadVehicularEditDto
+                {
+                    IdUnidadVehicular = (int)vm.IdUnidadVehicular!,
+                    NumeroSerie = vm.NumeroSerie,
+                    PlacaActual = vm.PlacaActual,
+                    NumeroEconomico = vm.NumeroEconomico,
+                    IdMarca = (int)vm.IdMarca!,
+                    IdModelo = (int)vm.IdModelo!,
+                    IdAnio = (int)vm.IdAnio!,
+                    IdColor = (int)vm.IdColor!,
+                    IdMunicipio = (int)vm.IdMunicipio!,
+                    IdArea = vm.IdArea ?? 0,
+                    IdTransmision = (int)vm.IdTransmision!,
+                    IdCilindro = (int)vm.IdCilindro!
+                };
+
+                var resultado = await _maquinariaService.EditarVehiculo(dto);
+
+                if (!resultado.Exitoso)
+                {
+                    var raw = resultado.Mensaje ?? string.Empty;
+                    var esWarning = raw.StartsWith("WARNING|", StringComparison.OrdinalIgnoreCase);
+                    var mensajeLimpio = esWarning ? raw["WARNING|".Length..].Trim() : raw.Trim();
+
+                    if (string.IsNullOrWhiteSpace(mensajeLimpio))
+                    {
+                        mensajeLimpio = "No fue posible actualizar el vehículo.";
+                    }
+
+                    ModelState.AddModelError(string.Empty, mensajeLimpio);
+                    if (esWarning)
+                    {
+                        TempData["Warning"] = mensajeLimpio;
+                    }
+                    else
+                    {
+                        TempData["Error"] = mensajeLimpio;
+                    }
+
+                    await CargarCombos(vm);
+                    return View(vm);
+                }
+
+                TempData["Success"] = resultado.Mensaje;
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Exception ex)
+            {
+                var msg = ex.Message ?? string.Empty;
+                var esWarning = msg.StartsWith("WARNING|", StringComparison.OrdinalIgnoreCase);
+                var limpio = esWarning ? msg["WARNING|".Length..].Trim() : msg.Trim();
+
+                if (string.IsNullOrWhiteSpace(limpio))
+                {
+                    limpio = "Ocurrió un error inesperado al actualizar el vehículo.";
+                }
+
+                ModelState.AddModelError(string.Empty, limpio);
+                if (esWarning)
+                {
+                    TempData["Warning"] = limpio;
+                }
+                else
+                {
+                    TempData["Error"] = limpio;
+                }
+
+                await CargarCombos(vm);
                 return View(vm);
             }
-
-            var dto = new UnidadVehicularEditDto
-            {
-                IdUnidadVehicular =
-                    (int)vm.IdUnidadVehicular,
-
-                NumeroSerie = vm.NumeroSerie,
-                PlacaActual = vm.PlacaActual,
-                NumeroEconomico = vm.NumeroEconomico,
-
-                IdMarca = (int)vm.IdMarca,
-                IdModelo = (int)vm.IdModelo,
-                IdAnio = (int)vm.IdAnio,
-                IdColor = (int)vm.IdColor,
-                IdMunicipio = (int)vm.IdMunicipio,
-                IdArea = (int)vm.IdArea,
-                IdTransmision = (int)vm.IdTransmision,
-                IdCilindro = (int)vm.IdCilindro
-            };
-
-            var resultado =
-                await _maquinariaService
-                    .EditarVehiculo(dto);
-
-            if (!resultado.Exitoso)
-            {
-                ModelState.AddModelError(
-                    string.Empty,
-                    resultado.Mensaje);
-
-                await CargarCombos(vm);
-
-                return View(vm);
-            }
-
-            TempData["Success"] =
-                resultado.Mensaje;
-
-            return RedirectToAction(nameof(Index));
         }
 
 
@@ -287,15 +377,30 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
         {
             try
             {
-                var vm =
-                    await _maquinariaService.ObtenerUnidadVehicularDetails(id);
+                if (id <= 0)
+                {
+                    TempData["Warning"] = "Identificador de unidad vehicular no válido.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                var vm = await _maquinariaService.ObtenerUnidadVehicularDetails(id);
 
                 return View(vm);
             }
             catch (Exception ex)
             {
-                TempData["Error"] =
-                    ex.Message;
+                var msg = ex.Message ?? string.Empty;
+
+                if (msg.StartsWith("WARNING|", StringComparison.OrdinalIgnoreCase))
+                {
+                    TempData["Warning"] = msg["WARNING|".Length..].Trim();
+                }
+                else
+                {
+                    TempData["Error"] = string.IsNullOrWhiteSpace(msg)
+                        ? "Ocurrió un error al consultar el detalle de la unidad vehicular."
+                        : msg.Trim();
+                }
 
                 return RedirectToAction(nameof(Index));
             }
@@ -309,43 +414,96 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
         [HttpGet]
         public async Task<IActionResult> Delete(int id)
         {
-            var vm = await _maquinariaService.ObtenerEliminarAsync(id);
+            try
+            {
+                if (id <= 0)
+                {
+                    TempData["Warning"] = "Identificador de unidad vehicular no válido.";
+                    return RedirectToAction(nameof(Index));
+                }
 
-            if (vm == null)
-                return NotFound();
+                var vm = await _maquinariaService.ObtenerEliminarAsync(id);
 
-            return View(vm);
+                if (vm == null)
+                {
+                    TempData["Warning"] = "La unidad vehicular no fue encontrada.";
+                    return RedirectToAction(nameof(Index));
+                }
+
+                return View(vm);
+            }
+            catch (Exception ex)
+            {
+                var msg = ex.Message ?? string.Empty;
+
+                if (msg.StartsWith("WARNING|", StringComparison.OrdinalIgnoreCase))
+                {
+                    TempData["Warning"] = msg["WARNING|".Length..].Trim();
+                }
+                else
+                {
+                    TempData["Error"] = string.IsNullOrWhiteSpace(msg)
+                        ? "Ocurrió un error al consultar la unidad vehicular a eliminar."
+                        : msg.Trim();
+                }
+
+                return RedirectToAction(nameof(Index));
+            }
         }
-
-
-
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(UnidadVehicularEliminarViewModel model)
         {
-            if (!ModelState.IsValid)
-                return View(model);
-
-            var dto = new UnidadVehicularEliminarDto
+            try
             {
-                UnidadVehicularId = model.UnidadVehicularId
-            };
+                if (!ModelState.IsValid)
+                {
+                    var vmActual = await _maquinariaService.ObtenerEliminarAsync(model.UnidadVehicularId);
+                    return View(vmActual ?? model);
+                }
 
-            var eliminado = await _maquinariaService.EliminarAsync(dto);
+                var dto = new UnidadVehicularEliminarDto
+                {
+                    UnidadVehicularId = model.UnidadVehicularId
+                };
 
-            if (!eliminado)
-            {
-                TempData["Error"] =
-                    "No fue posible eliminar la unidad vehicular.";
+                var eliminado = await _maquinariaService.EliminarAsync(dto);
 
-                return View(model);
+                if (!eliminado)
+                {
+                    const string mensaje = "No fue posible eliminar la unidad vehicular.";
+                    ModelState.AddModelError(string.Empty, mensaje);
+                    TempData["Error"] = mensaje;
+                    var vmActual = await _maquinariaService.ObtenerEliminarAsync(model.UnidadVehicularId);
+                    return View(vmActual ?? model);
+                }
+
+                TempData["Success"] = "Unidad vehicular eliminada correctamente.";
+                return RedirectToAction(nameof(Index));
             }
+            catch (Exception ex)
+            {
+                var msg = ex.Message ?? string.Empty;
+                var esWarning = msg.StartsWith("WARNING|", StringComparison.OrdinalIgnoreCase);
+                var limpio = esWarning ? msg["WARNING|".Length..].Trim() : msg.Trim();
 
-            TempData["Success"] =
-                "Unidad vehicular eliminada correctamente.";
+                if (string.IsNullOrWhiteSpace(limpio))
+                {
+                    limpio = "Ocurrió un error al eliminar la unidad vehicular.";
+                }
 
-            return RedirectToAction(nameof(Index));
+                if (esWarning)
+                {
+                    TempData["Warning"] = limpio;
+                    return RedirectToAction(nameof(Index));
+                }
+
+                ModelState.AddModelError(string.Empty, limpio);
+                TempData["Error"] = limpio;
+                var vmActual = await _maquinariaService.ObtenerEliminarAsync(model.UnidadVehicularId);
+                return View(vmActual ?? model);
+            }
         }
 
 
@@ -358,8 +516,7 @@ namespace SIGEMAV.Areas.Maquinaria.Controllers
             model.Marcas = await _maquinariaService.ObtenerMarcas();
 
             model.Modelos = model.IdMarca.HasValue
-                ? await _maquinariaService.ObtenerModelosPorMarca(
-                    model.IdMarca.Value)
+                ? await _maquinariaService.ObtenerModelosPorMarca(model.IdMarca.Value)
                 : new List<SelectListItem>();
 
             model.Anios = await _maquinariaService.ObtenerAnios();

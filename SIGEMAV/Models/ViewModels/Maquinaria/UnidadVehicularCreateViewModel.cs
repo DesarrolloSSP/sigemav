@@ -62,5 +62,10 @@ namespace SIGEMAV.Models.ViewModels.Maquinaria
         public List<SelectListItem> Cilindros { get; set; } = new();
 
         public List<SelectListItem> Transmisiones { get; set; } = new();
+
+
+        public bool EsUsuarioDeMaquinaria { get; set; }
+
+        public bool EsUsuarioDeAreaOperativa { get; set; }
     }
 }
