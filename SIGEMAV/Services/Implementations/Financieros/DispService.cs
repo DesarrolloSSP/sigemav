@@ -249,7 +249,7 @@ namespace SIGEMAV.Services.Implementations.Financieros
 
 
 
-        public async Task ActualizarDsp(DispEditarVM model, string? rutaArchivo)
+        public async Task ActualizarDisp(DispEditarVM model)
         {
             var dsp =
                 await _context.DispPresupuestals
@@ -280,21 +280,20 @@ namespace SIGEMAV.Services.Implementations.Financieros
             dsp.Importe =
                 model.Importe!.Value;
 
-            //dsp.NoDsp =
-            //    model.NoDsp!;
+            //dsp.IdDsp =
+            //    model.IdDatosDsp!;
+
+
+            dsp.IdDsp =
+                model.IDsp!;
 
             dsp.Activo =
                 model.Activo;
 
 
-            // SOLO SI SUBE NUEVO PDF
-            //if (!string.IsNullOrEmpty(rutaArchivo))
-            //{
-            //    dsp.RutaArchivo =
-            //        rutaArchivo;
-            //}
-
+        
             await _context.SaveChangesAsync();
+
         }
 
         public async Task Activar(int id)
@@ -311,47 +310,20 @@ namespace SIGEMAV.Services.Implementations.Financieros
         }
 
 
-
-        // DESACTIVAR
-
         public async Task Desactivar(int id)
         {
-            var entity =
-                await _context.DispPresupuestals
+            var registro = await _context.DispPresupuestals
+                .FirstOrDefaultAsync(x => x.IdDispPresupuestal == id);
 
-                .FirstOrDefaultAsync(x =>
-                    x.IdDispPresupuestal == id);
+            if (registro == null)
+                return;
 
-            entity!.Activo = false;
+            registro.Activo = false;
 
             await _context.SaveChangesAsync();
         }
 
-
-
-
-
-        Task<IActionResult> IDispService.Activar(int id)
-        {
-            throw new NotImplementedException();
-        }
-
-        Task<IActionResult> IDispService.Desactivar(int id)
-        {
-            throw new NotImplementedException();
-        }
-
-        public Task<IActionResult> Editar(int id)
-        {
-            throw new NotImplementedException();
-        }
-
-        public Task<IActionResult> VerPdf(int id)
-        {
-            throw new NotImplementedException();
-        }
-
-
+       
     }
 
 }
