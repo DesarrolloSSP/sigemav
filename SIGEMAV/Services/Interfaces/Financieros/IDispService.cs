@@ -14,28 +14,27 @@ namespace SIGEMAV.Services.Interfaces.Financieros
 
         Task<List<CatalogoDsp>> ObtenerListadoDsp();
 
-        Task ActualizarDsp(DispEditarVM model, string? rutaArchivo);
+        Task ActualizarDisp(DispEditarVM model);
 
-        Task<IActionResult> Activar(int id);
+        Task Activar(int id);
 
-        Task<IActionResult> Desactivar(int id);
 
-        Task<IActionResult> Editar(int id);
+        Task Desactivar(int id);
+
+        //Task<IActionResult> Editar(int id);
 
         Task<List<ProyectoVM>> ObtenerProyecto(int idClaveAdmin);
 
         Task<DispEditarVM?> ObtenerPorId(int id);
-
-        //Task GuardarDisp(DispCrearVM model);
 
         Task<bool> GuardarDisp(DispCrearVM model);
 
         Task<List<DispListadoVM>> ObtenerDsp();
 
 
-        Task<IActionResult> VerPdf(int id);
-
         
+
+
 
 
 

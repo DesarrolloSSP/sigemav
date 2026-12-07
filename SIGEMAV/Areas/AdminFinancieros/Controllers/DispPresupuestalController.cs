@@ -349,20 +349,16 @@ namespace SIGEMAV.Areas.Admin.Controllers
             }
 
 
-            string? rutaArchivo = null;
 
-
-        
-            await _dispService
-                .ActualizarDsp(model, rutaArchivo);
+            await _dispService.ActualizarDisp(model);
 
 
             TempData["Mensaje"] =
                 "DSP actualizado correctamente";
 
-
-            
             return RedirectToAction("Index", "DispPresupuestal", new { area = "AdminFinancieros" });
+
+
         }
 
 
@@ -380,7 +376,7 @@ namespace SIGEMAV.Areas.Admin.Controllers
             return RedirectToAction(
                 "Index",
                 "DispPresupuestal",
-                new { area = "Admin" });
+                new { area = "AdminFinancieros" });
         }
 
         // =====================================
@@ -397,13 +393,13 @@ namespace SIGEMAV.Areas.Admin.Controllers
             return RedirectToAction(
                 "Index",
                 "DispPresupuestal",
-                new { area = "Admin" });
+                new { area = "AdminFinancieros" });
         }
 
 
 
 
-      
+
 
     }
 
