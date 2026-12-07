@@ -23,6 +23,8 @@ public partial class Area
 
     public virtual ICollection<SolicitudMantenimiento> SolicitudMantenimientos { get; set; } = new List<SolicitudMantenimiento>();
 
+    public virtual ICollection<SubArea> SubAreas { get; set; } = new List<SubArea>();
+
     public virtual ICollection<TransferenciaUnidad> TransferenciaUnidadAreaDestinos { get; set; } = new List<TransferenciaUnidad>();
 
     public virtual ICollection<TransferenciaUnidad> TransferenciaUnidadAreaOrigens { get; set; } = new List<TransferenciaUnidad>();

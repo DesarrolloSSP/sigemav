@@ -156,13 +156,39 @@
                     <span asp-validation-for="UnidadVehicularId" class="text-danger small"></span>
                 </div>
 
+
                 <!-- Área Solicitante -->
                 <div class="col-md-6">
                     <label asp-for="AreaSolicitanteId" class="form-label fw-semibold">
                         <i class="bi bi-building me-1 text-secondary"></i>Área solicitante
                     </label>
-                    <select asp-for="AreaSolicitanteId" asp-items="Model.Areas" class="form-select bg-light" disabled>
+                    @{
+                        var areaSeleccionada = Model.AreaSolicitanteId.ToString();
+                        var itemCoincidente = Model.Areas?.FirstOrDefault(a => a.Value == areaSeleccionada);
+                        var textoAreaSeleccionada = !string.IsNullOrWhiteSpace(Model.AreaSolicitanteNombre)
+                            ? Model.AreaSolicitanteNombre
+                            : (itemCoincidente?.Text ?? string.Empty);
+                    }
+                    <select id="AreaSolicitanteIdDisplay" class="form-select bg-light" disabled>
                         <option value="">Seleccione área</option>
+                        @if (Model.Areas != null)
+                        {
+                            foreach (var item in Model.Areas)
+                            {
+                                if (item.Value == areaSeleccionada)
+                                {
+                                    <option value="@item.Value" selected="selected">@(!string.IsNullOrWhiteSpace(textoAreaSeleccionada) ? textoAreaSeleccionada : item.Text)</option>
+                                }
+                                else
+                                {
+                                    <option value="@item.Value">@item.Text</option>
+                                }
+                            }
+                        }
+                        @if (Model.AreaSolicitanteId > 0 && itemCoincidente == null)
+                        {
+                            <option value="@areaSeleccionada" selected="selected">@textoAreaSeleccionada</option>
+                        }
                     </select>
                     <input asp-for="AreaSolicitanteId" type="hidden" />
                     <small class="text-muted d-block mt-1">
@@ -170,6 +196,8 @@
                     </small>
                     <span asp-validation-for="AreaSolicitanteId" class="text-danger small"></span>
                 </div>
+
+
 
                 <!-- Tipo de Mantenimiento -->
                 <div class="col-md-6">

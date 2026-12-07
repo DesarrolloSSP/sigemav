@@ -1112,7 +1112,7 @@
 											}
 
 
-											@if(usuarioAreaOperativa == true)
+											@if (usuarioAreaOperativa == true || usuarioMaquinaria == true)
 											{
 											<!-- Editar -->
 											<a asp-action="Edit"
@@ -1420,147 +1420,116 @@
 
 
 
-
 @section Scripts {
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-@if (TempData["Success"] != null)
-{
-    <script>
-        Swal.fire({
-            icon: 'success',
-            title: 'Operación realizada',
-            text: @Html.Raw(
-                System.Text.Json.JsonSerializer.Serialize(
-                    System.Net.WebUtility.HtmlDecode(
-                        TempData["Success"]!.ToString()
-                    )
-                )
-            ),
-            confirmButtonColor: '#800705'
-        });
-    </script>
-}
+	<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
+	@if (TempData["Success"] != null)
+	{
+		var mensajeExito = System.Text.Json.JsonSerializer.Serialize(
+			System.Net.WebUtility.HtmlDecode(TempData["Success"]!.ToString())
+		);
+		var solicitudCreadaId = TempData["SolicitudCreadaId"];
+		var urlDescarga = solicitudCreadaId != null
+			? Url.Action("DescargarOficioSolicitud", "SolicitudMantenimiento", new { solicitudId = solicitudCreadaId })
+			: null;
 
-<script>
+		<script>
+			document.addEventListener("DOMContentLoaded", function () {
+				const mensaje = @Html.Raw(mensajeExito);
+				const urlDescarga = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(urlDescarga));
 
-		document.querySelectorAll('[data-bs-toggle="tooltip"]')
-		.forEach(function (el) {
-
-		new bootstrap.Tooltip(el);
-
-		});
-
-</script>
-
-<script>
-		//control de fecha desde hasta
-		document.addEventListener("DOMContentLoaded", function () {
-
-
-		const fechaInicio = document.getElementById("fechaInicio");
-		const fechaFin = document.getElementById("fechaFin");
-
-
-		fechaInicio.addEventListener("change", function () {
-
-
-		if(fechaInicio.value)
-		{
-		fechaFin.min = fechaInicio.value;
-		}
-
-
-		if(fechaFin.value && fechaInicio.value > fechaFin.value)
-		{
-		Swal.fire({
-		icon: 'warning',
-		title: 'Periodo inválido',
-		text: 'La fecha inicial no puede ser mayor que la fecha final.',
-		confirmButtonColor:'#800705'
-		});
-
-
-		fechaInicio.value = "";
-
-		}
-
-
-		});
-
-
-		fechaFin.addEventListener("change", function () {
-
-
-		if(fechaFin.value)
-		{
-		fechaInicio.max = fechaFin.value;
-		}
-
-
-		if(fechaInicio.value && fechaInicio.value > fechaFin.value)
-		{
-
-		Swal.fire({
-		icon: 'warning',
-		title: 'Periodo inválido',
-		text: 'La fecha final no puede ser menor que la fecha inicial.',
-		confirmButtonColor:'#800705'
-		});
-
-
-		fechaFin.value = "";
-
-		}
-
-
-		});
-
-
-		});
-
-
-	</script>
-
-
-
+				if (urlDescarga) {
+					Swal.fire({
+						icon: 'success',
+						title: 'Solicitud registrada',
+						text: mensaje + ' ¿Desea descargar la solicitud de mantenimiento o continuar?',
+						showCancelButton: true,
+						confirmButtonColor: '#800705',
+						cancelButtonColor: '#6c757d',
+						confirmButtonText: 'Descargar solicitud',
+						cancelButtonText: 'Continuar',
+						reverseButtons: true
+					}).then((result) => {
+						if (result.isConfirmed) {
+							window.location.href = urlDescarga;
+						}
+					});
+				} else {
+					Swal.fire({
+						icon: 'success',
+						title: 'Operación realizada',
+						text: mensaje,
+						confirmButtonColor: '#800705',
+						confirmButtonText: 'Continuar'
+					});
+				}
+			});
+		</script>
+	}
 
 	<script>
-        document.addEventListener("DOMContentLoaded", function () {
-            @if (TempData["AbrirOficioPdf"] != null)
-            {
-                var solicitudId = TempData["AbrirOficioPdf"];
-                <text>
-                    // Abrir automáticamente el PDF del oficio generado en una nueva pestaña
-                    window.open('@Url.Action("DescargarOficioSolicitud", "SolicitudMantenimiento", new { solicitudId = solicitudId })', '_blank');
-                </text>
-            }
-        });
-    </script>
+		document.querySelectorAll('[data-bs-toggle="tooltip"]')
+			.forEach(function (el) {
+				new bootstrap.Tooltip(el);
+			});
+	</script>
 
+	<script>
+		// control de fecha desde hasta
+		document.addEventListener("DOMContentLoaded", function () {
+			const fechaInicio = document.getElementById("fechaInicio");
+			const fechaFin = document.getElementById("fechaFin");
 
+			if (!fechaInicio || !fechaFin) return;
 
+			fechaInicio.addEventListener("change", function () {
+				if (fechaInicio.value) {
+					fechaFin.min = fechaInicio.value;
+				}
 
+				if (fechaFin.value && fechaInicio.value > fechaFin.value) {
+					Swal.fire({
+						icon: 'warning',
+						title: 'Periodo inválido',
+						text: 'La fecha inicial no puede ser mayor que la fecha final.',
+						confirmButtonColor: '#800705'
+					});
+
+					fechaInicio.value = "";
+				}
+			});
+
+			fechaFin.addEventListener("change", function () {
+				if (fechaFin.value) {
+					fechaInicio.max = fechaFin.value;
+				}
+
+				if (fechaInicio.value && fechaInicio.value > fechaFin.value) {
+					Swal.fire({
+						icon: 'warning',
+						title: 'Periodo inválido',
+						text: 'La fecha final no puede ser menor que la fecha inicial.',
+						confirmButtonColor: '#800705'
+					});
+
+					fechaFin.value = "";
+				}
+			});
+		});
+	</script>
 
 	@if (TempData["Error"] != null)
-{
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-
-            Swal.fire({
-                title: 'No fue posible generar el documento',
-                text: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["Error"])),
-                icon: 'error',
-                confirmButtonColor: '#800705',
-                confirmButtonText: 'Aceptar'
-            });
-
-        });
-    </script>
-}
-
-
-	
-	
-
+	{
+		<script>
+			document.addEventListener("DOMContentLoaded", function () {
+				Swal.fire({
+					title: 'No fue posible generar el documento',
+					text: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["Error"])),
+					icon: 'error',
+					confirmButtonColor: '#800705',
+					confirmButtonText: 'Aceptar'
+				});
+			});
+		</script>
+	}
 }
